@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZnkOM3a0lgsBrwdH/9XbYBi7eBEDncC3QUq+RtS665c='; style-src 'sha256-hvxMeB8CJYrX792V5BdCGTUJRXi5dsNVpNEYuG+aLCI='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kFDAgqUNJ1XgQZ1/cBlclqKp/pd9hKSdTTp6nZuTJYM='; style-src 'sha256-hvxMeB8CJYrX792V5BdCGTUJRXi5dsNVpNEYuG+aLCI='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0e13">
@@ -1978,6 +1978,18 @@ footer a { font-weight: 700; }
     window.scrollTo(0, 0);
   }
   $('verifyLink').addEventListener('click', function () { setVerifyMode(true); });
+  // 「為什麼？」：先展開「為什麼可以放心？」再捲過去（收合時只跳錨點會看不到內容）。
+  // 驗證畫面會把這區藏起來，所以先離開驗證畫面。
+  document.querySelector('.trust .why').addEventListener('click', function (e) {
+    e.preventDefault();
+    if (document.body.classList.contains('vmode')) setVerifyMode(false);
+    var s = $('safe');
+    s.classList.remove('hidden');
+    s.open = true;
+    var smooth = window.matchMedia && matchMedia('(prefers-reduced-motion: no-preference)').matches;
+    s.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+    s.querySelector('summary').focus({ preventScroll: true });
+  });
   $('vBack').addEventListener('click', function () {
     setVerifyMode(false);
     show('vOut', false);

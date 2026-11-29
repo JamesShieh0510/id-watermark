@@ -791,6 +791,25 @@ def safe_section_checks(b, base):
           and m4.index("GitHub") > m4.index("方法四"))
     c.close()
 
+    # 「為什麼？」：收合時按下要先展開再捲過去
+    def why_ok(p):
+        p.wait_for_timeout(900)   # 等平滑捲動結束
+        return p.evaluate("""() => { const s = document.getElementById('safe');
+          const r = s.getBoundingClientRect();
+          return s.open && !s.classList.contains('hidden') && r.top >= -2 && r.top < innerHeight * 0.5; }""")
+    c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    p = c.new_page()
+    p.goto(base)
+    check("「為什麼？」：一開始「為什麼可以放心」是收合的", not p.evaluate("document.getElementById('safe').open"))
+    p.click(".trust .why")
+    check("「為什麼？」第 1 步：展開並捲到「為什麼可以放心」", why_ok(p))
+    check("「為什麼？」網址不加 #safe", "#" not in p.url, p.url)
+    p.click("#verifyLink")
+    p.evaluate("scrollTo(0, 0)")
+    p.click(".trust .why")
+    check("「為什麼？」驗證畫面：離開驗證畫面並展開", why_ok(p) and not p.evaluate("document.body.classList.contains('vmode')"))
+    c.close()
+
 
 def step2_layout_checks(b, base):
     """直式大照片：步驟 2 的預覽不能把輸入框擠掉；鍵盤打開（可見高度變小）時輸入框要看得到。"""

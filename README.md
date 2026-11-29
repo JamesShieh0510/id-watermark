@@ -67,7 +67,7 @@
 
 這個工具沒有 Service Worker，每次打開網站都是用 Cloudflare 當下給的檔案。想確認線上版本跟這裡的原始碼一模一樣，可以比對 SHA-256：
 
-- 目前 `public/watermark/index.html` 的 SHA-256：<!-- index-sha256 -->`ff940239e1f4231248bea586c6f9821685b61e81396f89acc5ca9f13608f161c`<!-- /index-sha256 -->
+- 目前 `public/watermark/index.html` 的 SHA-256：<!-- index-sha256 -->`dce4abea65c815eb826a1165a51254a1e0daaf0703db8ea15fdb3045ac238e31`<!-- /index-sha256 -->
 - 自己算線上版本：`curl -s https://tools.alphacurve.io/watermark/ | shasum -a 256`
 - 或跟 GitHub 上的檔案比：`curl -s https://raw.githubusercontent.com/JamesShieh0510/id-watermark/main/public/watermark/index.html | shasum -a 256`
 
