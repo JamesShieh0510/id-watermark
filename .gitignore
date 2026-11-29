@@ -3,3 +3,10 @@ __pycache__/
 .wrangler/
 node_modules/
 .env*
+
+# 部署憑證（1Password 引用，不公開）
+.env
+.env.*
+*.env.tpl
+.env.tpl
+.wrangler/
