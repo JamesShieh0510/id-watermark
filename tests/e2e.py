@@ -429,12 +429,11 @@ UAS = {
 
 
 def coach_steps(p):
-    """依序讀出每一步：(文字, 箭頭位置)。"""
+    """依序讀出每一步：(文字＋補充說明, 圖示數)。"""
     out = []
     while True:
-        cls = p.get_attribute("#coachArrow", "class") or ""
-        arrow = "" if "hidden" in cls else cls.replace("coach-arrow", "").strip()
-        out.append((p.inner_text("#coachText"), arrow))
+        sub = p.inner_text("#coachSub") if p.is_visible("#coachSub") else ""
+        out.append((p.inner_text("#coachText") + " " + sub, p.locator("#coachIcon > svg, #coachIcon > .sheet").count()))
         if p.inner_text("#coachNext") == "知道了":
             return out
         p.click("#coachNext")
@@ -460,35 +459,49 @@ def coach_checks(b, base):
         p.click("#safe > summary")
         p.click("#installBtn")
         check(f"［{key}］按「安裝成 App」打開教學圖層", p.is_visible("#coach") and p.is_visible("#coachCard"))
+        check(f"［{key}］頁面上沒有指位置的箭頭", p.locator("#coachArrow, .coach-arrow").count() == 0)
         if key == "ios26":
-            p.screenshot(path=str(DOCS / "v4-ios26-step1.png"))
+            p.screenshot(path=str(DOCS / "v5-ios26-step1.png"))
         if key == "ios-line":
-            p.screenshot(path=str(DOCS / "v4-line.png"))
+            p.screenshot(path=str(DOCS / "v5-line.png"))
             href = p.get_attribute("#coachLine", "href")
             check("［LINE］有「用 Safari 開啟」按鈕，網址帶 openExternalBrowser=1",
                   p.is_visible("#coachLine") and href == "/?openExternalBrowser=1", str(href))
-        if key == "android-chrome":
-            p.screenshot(path=str(DOCS / "v4-android-step1.png"))
+        if key == "android-ig":
+            check("［IG］第一步有「複製網址」按鈕", p.is_visible("#coachCopy"))
+            p.click("#coachCopy")
+            check("［IG］按了會顯示已複製或網址", bool(wait_text(p, "#coachCopyNote", lambda t: bool(t), tries=30)))
+        if key in ("android-chrome", "ios-chrome"):
+            check(f"［{key}］不是 App 內瀏覽器時不顯示「複製網址」", not p.is_visible("#coachCopy"))
+            p.screenshot(path=str(DOCS / f"v5-{key}-step1.png"))
+        p.click("#coachHelp > summary")
+        help_txt = p.inner_text("#coachHelp")
+        check(f"［{key}］「找不到？」展開後列出各瀏覽器做法",
+              all(w in help_txt for w in ["iPhone Safari", "iPhone Chrome", "Android Chrome", "Samsung", "複製網址"]))
+        if key == "ios-chrome":
+            p.screenshot(path=str(DOCS / "v5-help.png"))
+        p.click("#coachHelp > summary")
         steps = coach_steps(p)
         if key == "ios26":
-            p.screenshot(path=str(DOCS / "v4-ios26-last.png"))
+            p.screenshot(path=str(DOCS / "v5-ios26-last.png"))
         texts = " / ".join(t for t, _ in steps)
-        arrows = [a for _, a in steps]
         expect = {
-            "ios26": (4, "br", ["⋯", "分享", "加入主畫面", "以網頁 App 打開"]),
-            "ios18": (3, "bc", ["分享", "加入主畫面", "加入"]),
-            "ipad": (3, "tr", ["分享", "加入主畫面"]),
-            "ios-chrome": (3, "tr", ["網址列右邊", "分享", "加入主畫面"]),
-            "ios-line": (2, "", ["LINE", "安裝成 App"]),
-            "android-chrome": (3, "tr", ["⋮", "安裝應用程式", "加到主畫面"]),
-            "samsung": (3, "br", ["≡", "新增頁面至", "主畫面"]),
-            "android-ig": (4, "", ["Instagram", "用瀏覽器開啟", "安裝成 App"]),
+            "ios26": (3, 2, ["⋯", "分享", "加入主畫面", "以網頁 App 打開"]),
+            "ios18": (3, 2, ["分享", "加入主畫面", "加入"]),
+            "ipad": (3, 2, ["分享", "加入主畫面"]),
+            "ios-chrome": (3, 2, ["分享", "⋯", "加入主畫面"]),
+            "ios-line": (2, 1, ["LINE", "安裝成 App"]),
+            "android-chrome": (3, 2, ["⋮", "≡", "安裝應用程式", "加到主畫面"]),
+            "samsung": (3, 2, ["≡", "新增頁面至", "主畫面"]),
+            "android-ig": (4, 1, ["Instagram", "⋯", "⋮", "用瀏覽器開啟", "安裝成 App"]),
         }[key]
-        check(f"［{key}］步驟數、第一步箭頭位置、內容正確",
-              len(steps) == expect[0] and arrows[0] == expect[1] and all(w in texts for w in expect[2]),
-              f"{len(steps)} {arrows} {texts}")
+        check(f"［{key}］步驟數、第一步圖示數、內容正確",
+              len(steps) == expect[0] and steps[0][1] == expect[1] and all(w in texts for w in expect[2]),
+              f"{len(steps)} {[n for _, n in steps]} {texts}")
+        bad = [w for w in ["右上", "右下", "左上", "左下", "最下面中間", "網址列右邊"] if w in texts]
+        check(f"［{key}］步驟文字不寫固定位置（各瀏覽器位置不同）", not bad, str(bad))
         check(f"［{key}］最後一步按「知道了」關閉、恢復捲動",
-              (p.click("#coachNext") or True) and not p.is_visible("#coach") and not p.is_visible("#coachArrow")
+              (p.click("#coachNext") or True) and not p.is_visible("#coach")
               and "coach-open" not in (p.get_attribute("body", "class") or ""))
         p.click("#installBtn")
         p.keyboard.press("Escape")

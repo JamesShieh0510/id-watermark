@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-v5hlvC/VkC4B7PwM/tlDPkcjrNzzzfNM3YX2xzrCRmU='; style-src 'sha256-VElQTZAP/ebpd9DoMBaHgu/RH/bDt2OP2Uqw8/IfUnk='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XqTigtQ6/8umTdOLLoEAM3dqZ5qCNHJ15Im74mMYiTQ='; style-src 'sha256-zqXTdNrAKsoe4HO5LIeVLMUmlC03joS965IO3V8I49s='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0e13">
@@ -186,12 +186,11 @@ body.vmode .flow { display: none !important; }
 /* 安裝教學：半透明圖層＋箭頭，一步一步帶 */
 body.coach-open { overflow: hidden; }
 .coach { position: fixed; inset: 0; z-index: 50; background: rgba(4, 8, 12, 0.82); display: flex; flex-direction: column; justify-content: center; padding: 16px; }
-.coach.at-top { justify-content: flex-end; padding-bottom: calc(40px + env(safe-area-inset-bottom)); }
-.coach.at-bottom { justify-content: flex-start; padding-top: calc(28px + env(safe-area-inset-top)); }
-.coach-card { position: relative; width: 100%; max-width: 420px; margin: 0 auto; background: var(--panel); border: 2px solid var(--accent); border-radius: 18px; padding: 18px 16px 16px; box-shadow: 0 12px 40px #000c; }
+.coach-card { position: relative; width: 100%; max-width: 420px; margin: 0 auto; background: var(--panel); border: 2px solid var(--accent); border-radius: 18px; padding: 18px 16px 16px; box-shadow: 0 12px 40px #000c; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .coach-count { margin: 0; font-size: 15px; font-weight: 700; color: var(--accent); }
 .coach-card h2 { margin: 2px 44px 10px 0; font-size: 21px; }
-.coach-icon { display: flex; justify-content: center; margin: 6px 0 10px; }
+.coach-icon { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 6px 0 10px; }
+.coach-or { color: var(--muted); font-size: 16px; }
 .coach-icon svg { width: 76px; height: 76px; padding: 12px; border-radius: 18px; background: #0b1118; border: 1px solid var(--line); }
 .coach-text { margin: 0; font-size: 19px; line-height: 1.55; text-align: center; }
 .coach-text strong { color: var(--warn); font-size: 21px; padding: 0 2px; }
@@ -203,13 +202,14 @@ body.coach-open { overflow: hidden; }
 .coach-close:focus-visible { outline: 3px solid var(--warn); }
 .coach-card .row { margin-top: 14px; }
 .coach-card #coachLine { margin-top: 12px; }
-.coach-arrow { position: fixed; z-index: 51; width: 72px; height: 72px; pointer-events: none; color: var(--warn); filter: drop-shadow(0 2px 6px #000); }
-.coach-arrow svg { width: 100%; height: 100%; animation: coach-bob 1s ease-in-out infinite; }
-.coach-arrow.tr { top: calc(4px + env(safe-area-inset-top)); right: 10px; transform: rotate(35deg); }
-.coach-arrow.br { bottom: calc(4px + env(safe-area-inset-bottom)); right: 10px; transform: rotate(150deg); }
-.coach-arrow.bc { bottom: calc(4px + env(safe-area-inset-bottom)); left: calc(50% - 36px); transform: rotate(180deg); }
-@keyframes coach-bob { 0%, 100% { transform: translateY(6px); } 50% { transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .coach-arrow svg { animation: none; } }
+.sheet { width: 230px; background: #0b1118; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; font-size: 16px; }
+.sheet div { display: flex; justify-content: space-between; padding: 9px 14px; color: var(--muted); }
+.sheet div + div { border-top: 1px solid var(--line); }
+.sheet .hl { color: var(--accent); font-weight: 700; background: rgba(62, 240, 192, 0.12); }
+.coach-help { margin-top: 14px; font-size: 15px; }
+.coach-help summary { cursor: pointer; color: var(--accent); text-align: center; padding: 6px 0; }
+.coach-help ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.6; color: var(--muted); }
+.coach-help li b { color: var(--text); }
 .icons { display: none; }
 
 footer { text-align: center; color: var(--muted); font-size: 15px; margin-top: 24px; }
@@ -443,19 +443,32 @@ footer a { font-weight: 700; }
     <p class="coach-text" id="coachText" aria-live="polite"></p>
     <p class="coach-sub hidden" id="coachSub"></p>
     <a class="btn small primary hidden" id="coachLine">用手機瀏覽器開啟</a>
+    <button class="btn small primary hidden" id="coachCopy" type="button">複製網址</button>
+    <p class="coach-sub hidden" id="coachCopyNote" aria-live="polite"></p>
     <div class="coach-dots" id="coachDots" aria-hidden="true"></div>
     <div class="row">
       <button class="btn small" id="coachPrev" type="button">上一步</button>
       <button class="btn small primary" id="coachNext" type="button">下一步</button>
     </div>
+    <details class="coach-help" id="coachHelp">
+      <summary>找不到？看各瀏覽器的做法</summary>
+      <ul>
+        <li><b>iPhone Safari</b>：分享 □↑ →「加入主畫面」。新版 Safari 先點「⋯」再點「分享」</li>
+        <li><b>iPhone Chrome</b>：分享 □↑，或「⋯」選單 →「加入主畫面」</li>
+        <li><b>iPhone Edge、Firefox</b>：「≡」或「⋯」選單 →「分享」→「加入主畫面」</li>
+        <li><b>Android Chrome</b>：「⋮」→「安裝應用程式」或「加到主畫面」</li>
+        <li><b>Samsung 瀏覽器</b>：「≡」→「新增頁面至」→「主畫面」</li>
+        <li><b>LINE、IG、FB 裡</b>：先從「⋯」選「用瀏覽器開啟」</li>
+        <li>都不行的話：複製網址，貼到 Safari（iPhone）或 Chrome（Android）打開</li>
+      </ul>
+      <div class="row"><button class="btn small" id="coachCopy2" type="button">複製網址</button></div>
+    </details>
   </div>
-</div>
-<div class="coach-arrow hidden" id="coachArrow" aria-hidden="true">
-  <svg viewBox="0 0 64 64"><path d="M32 60 V10 M14 28 L32 8 L50 28" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
 </div>
 
 <!-- 教學用圖示（複製後使用） -->
 <div class="icons" aria-hidden="true">
+  <div id="ill-sheet" class="sheet"><div><span>拷貝</span><span>⧉</span></div><div><span>加入書籤</span><span>☆</span></div><div class="hl"><span>加入主畫面</span><span>⊞</span></div></div>
   <svg id="ico-share" viewBox="0 0 32 32"><rect x="7" y="12" width="18" height="16" rx="3" fill="none" stroke="#3ef0c0" stroke-width="2.4"/><path d="M16 3 V20 M10 9 L16 3 L22 9" fill="none" stroke="#3ef0c0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <svg id="ico-add" viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="6" fill="none" stroke="#3ef0c0" stroke-width="2.4"/><path d="M16 10 V22 M10 16 H22" stroke="#3ef0c0" stroke-width="2.4" stroke-linecap="round"/></svg>
   <svg id="ico-dots" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="#3ef0c0" stroke-width="2.2"/><circle cx="9.5" cy="16" r="2.4" fill="#3ef0c0"/><circle cx="16" cy="16" r="2.4" fill="#3ef0c0"/><circle cx="22.5" cy="16" r="2.4" fill="#3ef0c0"/></svg>
@@ -1094,67 +1107,41 @@ footer a { font-weight: 700; }
     show('installTip', $('installTip').classList.contains('hidden'));   // 電腦
   });
 
-  // ---------- 安裝教學（半透明圖層＋箭頭） ----------
-  // 每一步：icon、文字（字串＝一般字，[字串]＝粗體強調）、箭頭位置（tr 右上／br 右下／bc 下方中間）、補充說明
+  // ---------- 安裝教學（半透明圖層，認圖示、不指位置） ----------
+  // 按鈕位置會因瀏覽器、螢幕大小、版本、使用者設定而不同，網頁也偵測不到，
+  // 所以只教「找哪個圖示」，不寫「右上角」這類位置。
+  // 每一步：icon（一個或多個，多個時中間顯示「或」）、文字（字串＝一般字，[字串]＝粗體強調）、補充說明
   function guideFlow() {
-    var S = function (icon, text, arrow, sub) { return { icon: icon, text: text, arrow: arrow || '', sub: sub || '' }; };
-    var addStep = S('ico-add', ['往下滑，點', ['加入主畫面']], '', '沒看到的話，先點「更多」或把選單往下拉');
+    var S = function (icon, text, sub) { return { icon: icon, text: text, sub: sub || '' }; };
     if (inApp) {
       var line = inApp === 'LINE';
       var app = isIOS ? 'Safari' : 'Chrome';
-      var steps = [S('ico-browser', ['你現在是在', [inApp], '裡面開這個網頁，這裡沒辦法安裝，要先換到手機的瀏覽器'], '',
-        line ? '按下面的按鈕就會用 ' + app + ' 打開' : '')];
+      var steps = [S('ico-browser', ['你現在是在', [inApp], '裡面開這個網頁，這裡沒辦法安裝，要先換到手機的瀏覽器'],
+        line ? '按下面的按鈕就會用 ' + app + ' 打開' : '也可以複製網址，貼到 ' + app + ' 打開')];
       if (!line) {
-        steps.push(S(isIOS ? 'ico-dots' : 'ico-kebab', ['點右上角的', ['⋯'], '或', ['⋮']], 'tr', '有些 App 在右下角'));
+        steps.push(S(['ico-dots', 'ico-kebab'], ['找畫面上的', ['⋯'], '或', ['⋮'], '選單，點下去'], '通常在畫面角落，上方或下方都有可能'));
         steps.push(S('ico-browser', ['選', ['用瀏覽器開啟'], '（或「在 ' + app + ' 開啟」）']));
       }
       steps.push(S('ico-check', ['在 ' + app + ' 打開後，再按一次頁面下方的', ['安裝成 App']]));
-      return { title: '先換到手機瀏覽器', steps: steps, line: line };
+      return { title: '先換到手機瀏覽器', steps: steps, line: line, copy: !line };
     }
     if (isIOS) {
       var safariVer = /CriOS|FxiOS|EdgiOS|OPiOS/.test(UA) ? 0 : Number((/Version\/(\d+)/.exec(UA) || [])[1] || 0);
-      var done = S('ico-check', ['確認', ['以網頁 App 打開'], '是開著的，再按右上角的', ['加入']], 'tr', '之後從主畫面的圖示打開就像 App 一樣');
-      if (/CriOS/.test(UA)) {
-        return { title: '安裝到主畫面（Chrome）', steps: [
-          S('ico-share', ['點網址列右邊的', ['分享'], '按鈕'], 'tr'),
-          addStep,
-          S('ico-check', ['按右上角的', ['加入']], 'tr')] };
-      }
-      if (!safariVer) {
-        return { title: '安裝到主畫面', steps: [
-          S('ico-share', ['打開瀏覽器選單，點', ['分享']], '', '找不到的話，建議改用 Safari 開這個網頁'),
-          addStep,
-          S('ico-check', ['按', ['加入']])] };
-      }
-      if (isIPad) {
-        return { title: '安裝到主畫面（iPad）', steps: [
-          S('ico-share', ['點右上角的', ['分享'], '按鈕'], 'tr'),
-          addStep,
-          safariVer >= 26 ? done : S('ico-check', ['按右上角的', ['加入']], 'tr')] };
-      }
-      if (safariVer >= 26) {
-        return { title: '安裝到主畫面（iPhone）', steps: [
-          S('ico-dots', ['點網址列右邊的', ['⋯']], 'br', '網址列在畫面上方的話，就在右上角'),
-          S('ico-share', ['在跳出來的選單點', ['分享']]),
-          addStep,
-          done] };
-      }
-      return { title: '安裝到主畫面（iPhone）', steps: [
-        S('ico-share', ['點畫面最下面中間的', ['分享'], '按鈕'], 'bc', '沒看到工具列的話，先把網頁往上滑一點'),
-        addStep,
-        S('ico-check', ['按右上角的', ['加入']], 'tr')] };
+      var name = /CriOS/.test(UA) ? '（Chrome）' : isIPad ? '（iPad）' : '（iPhone）';
+      return { title: '安裝到主畫面' + name, steps: [
+        S(['ico-share', 'ico-dots'], ['在畫面上找', ['分享'], '或', ['⋯'], '圖示，點下去'],
+          '可能在網址列旁邊，也可能在畫面下方；點了「⋯」的話，再找「分享」或「加入主畫面」'),
+        S('ill-sheet', ['往下滑，點', ['加入主畫面']], '沒看到的話，滑到最下面點「編輯動作」或「更多」'),
+        safariVer >= 26
+          ? S('ico-check', ['確認', ['以網頁 App 打開'], '是開著的，再按', ['加入']], '之後從主畫面的圖示打開，就像 App 一樣')
+          : S('ico-check', ['按', ['加入'], '（或「新增」）'], '之後從主畫面的圖示打開，就像 App 一樣')] };
     }
     if (isAndroid) {
-      if (/SamsungBrowser/i.test(UA)) {
-        return { title: '安裝到主畫面（Samsung 瀏覽器）', steps: [
-          S('ico-menu', ['點右下角的', ['≡'], '選單'], 'br'),
-          S('ico-add', ['點', ['新增頁面至'], '，再選', ['主畫面']]),
-          S('ico-check', ['按', ['新增']])] };
-      }
-      var chrome = /Chrome\//.test(UA) && !/EdgA|OPR|Firefox|UCBrowser|MiuiBrowser|HeyTap|VivoBrowser/i.test(UA);
-      return { title: '安裝到主畫面', steps: [
-        S('ico-kebab', ['點', chrome ? '右上角的' : '瀏覽器的選單', ['⋮']], chrome ? 'tr' : '', chrome ? '' : '通常在右上角或右下角'),
-        S('ico-install', ['點', ['安裝應用程式'], '或', ['加到主畫面']]),
+      var samsung = /SamsungBrowser/i.test(UA);
+      return { title: samsung ? '安裝到主畫面（Samsung 瀏覽器）' : '安裝到主畫面', steps: [
+        S(['ico-kebab', 'ico-menu'], ['打開瀏覽器的選單', ['⋮'], '或', ['≡']], '通常在畫面角落，上方或下方都有可能'),
+        samsung ? S('ico-add', ['點', ['新增頁面至'], '，再選', ['主畫面']])
+                : S('ico-install', ['點', ['安裝應用程式'], '或', ['加到主畫面']]),
         S('ico-check', ['按', ['安裝'], '（或「新增」）'])] };
     }
     return null;          // 電腦：用原本的文字說明
@@ -1175,22 +1162,24 @@ footer a { font-weight: 700; }
     $('coachCount').textContent = '第 ' + (i + 1) + ' 步，共 ' + n + ' 步';
     var box = $('coachIcon');
     while (box.firstChild) box.removeChild(box.firstChild);
-    var ico = $(s.icon).cloneNode(true);
-    ico.removeAttribute('id');
-    box.appendChild(ico);
+    [].concat(s.icon).forEach(function (id, k) {
+      if (k) box.appendChild(el('span', 'coach-or', '或'));
+      var ico = $(id).cloneNode(true);
+      ico.removeAttribute('id');
+      box.appendChild(ico);
+    });
     rich($('coachText'), s.text);
     $('coachSub').textContent = s.sub;
     show('coachSub', !!s.sub);
     show('coachLine', !!f.line && i === 0);
+    show('coachCopy', !!f.copy && i === 0);
+    show('coachCopyNote', false);
     var dots = $('coachDots');
     while (dots.firstChild) dots.removeChild(dots.firstChild);
     for (var k = 0; k < n; k++) dots.appendChild(el('span', k === i ? 'on' : ''));
     $('coachPrev').disabled = i === 0;
     $('coachNext').textContent = i === n - 1 ? '知道了' : '下一步';
-    // 箭頭指向的位置不要被卡片擋住：箭頭在上方就把卡片放下面，反之亦然
-    var a = $('coachArrow');
-    a.className = 'coach-arrow' + (s.arrow ? ' ' + s.arrow : ' hidden');
-    $('coach').className = 'coach' + (s.arrow === 'tr' ? ' at-top' : s.arrow ? ' at-bottom' : '');
+    $('coach').className = 'coach';
   }
   function openCoach(flow) {
     coach.flow = flow;
@@ -1200,18 +1189,26 @@ footer a { font-weight: 700; }
       $('coachLine').href = u;
       $('coachLine').textContent = '用' + (isIOS ? ' Safari ' : ' Chrome ') + '開啟';
     }
+    $('coachHelp').open = false;
     document.body.classList.add('coach-open');
     coachStep(0);
     $('coachNext').focus();
   }
   function closeCoach() {
     $('coach').className = 'coach hidden';
-    $('coachArrow').className = 'coach-arrow hidden';
     document.body.classList.remove('coach-open');
     if (coach.back && coach.back.focus) coach.back.focus();
     coach.flow = null;
   }
   $('coachClose').addEventListener('click', closeCoach);
+  function coachCopy() {
+    var url = toolUrl();
+    var note = function (t) { $('coachCopyNote').textContent = t; show('coachCopyNote', true); };
+    var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject();
+    p.then(function () { note('已複製網址，貼到瀏覽器的網址列就能打開'); }, function () { note('網址：' + url); });
+  }
+  $('coachCopy').addEventListener('click', coachCopy);
+  $('coachCopy2').addEventListener('click', coachCopy);
   $('coachPrev').addEventListener('click', function () { if (coach.i > 0) coachStep(coach.i - 1); });
   $('coachNext').addEventListener('click', function () {
     if (coach.i < coach.flow.steps.length - 1) coachStep(coach.i + 1); else closeCoach();

@@ -63,27 +63,26 @@
 ## 安裝成 App（PWA）
 
 - **Android Chrome／電腦 Chrome、Edge**：步驟 4 最後「覺得好用？」裡的「安裝成 App」，會跳出瀏覽器的安裝視窗（`beforeinstallprompt`）。
-- **手機沒有安裝視窗時**（iPhone、iPad、Samsung 瀏覽器、其他 Android 瀏覽器），按「安裝成 App」會開一個半透明的**教學圖層**：一次一步、會跳動的箭頭指出要按的位置，可以「上一步／下一步」、按 Esc 或點外面關掉。步驟依裝置不同：
+- **手機沒有安裝視窗時**（iPhone、iPad、Samsung 瀏覽器、其他 Android 瀏覽器），按「安裝成 App」會開一個半透明的**教學圖層**：一次一步，可以「上一步／下一步」、按 Esc 或點外面關掉。
 
-  | 裝置／瀏覽器 | 步驟（箭頭位置） |
+  **不用箭頭指位置。** 同一個瀏覽器的按鈕位置也會變：例如 iOS Chrome 在小螢幕（mini／SE）是上方網址列右邊的分享鍵，在 iPhone 16 Pro 則是下方左邊的選單；使用者也可以自己把網址列移到上面或下面。網頁偵測不到這些，所以教學只教「認圖示」：第一步把可能的圖示都畫出來（分享 □↑ 或 ⋯；⋮ 或 ≡），並說明「上方或下方都有可能」。測試會檢查步驟文字裡沒有「右上／右下」這類固定位置。
+
+  | 裝置／瀏覽器 | 步驟 |
   |---|---|
-  | iPhone Safari 26 以後 | 網址列旁的「⋯」（右下）→ 分享 → 加入主畫面 → 確認「以網頁 App 打開」，按「加入」（右上） |
-  | iPhone Safari 18 以前 | 下方中間的「分享」→ 加入主畫面 → 「加入」（右上） |
-  | iPad Safari | 右上角「分享」→ 加入主畫面 → 「加入」 |
-  | iPhone Chrome | 網址列右邊的「分享」（右上）→ 加入主畫面 → 「加入」 |
-  | Android Chrome（沒跳安裝視窗時） | 右上角「⋮」→ 安裝應用程式／加到主畫面 → 安裝 |
-  | Samsung 瀏覽器 | 右下角「≡」→ 新增頁面至 → 主畫面 → 新增 |
-  | LINE／IG／FB 等 App 內建瀏覽器 | 先說明要換到手機瀏覽器；LINE 直接給「用 Safari／Chrome 開啟」按鈕（網址加 `openExternalBrowser=1`），其他 App 指向右上角「⋯」→「用瀏覽器開啟」 |
+  | iPhone／iPad（Safari、Chrome、Edge…） | 找「分享 □↑」或「⋯」→ 分享選單示意圖，點「加入主畫面」→ 按「加入」（Safari 26 以後先確認「以網頁 App 打開」） |
+  | Android Chrome（沒跳安裝視窗時） | 找「⋮」或「≡」選單 → 安裝應用程式／加到主畫面 → 安裝 |
+  | Samsung 瀏覽器 | 找「⋮」或「≡」選單 → 新增頁面至 → 主畫面 → 新增 |
+  | LINE／IG／FB 等 App 內建瀏覽器 | 先說明要換到手機瀏覽器；LINE 直接給「用 Safari／Chrome 開啟」按鈕（網址加 `openExternalBrowser=1`），其他 App 給「複製網址」按鈕，並教找「⋯」或「⋮」→「用瀏覽器開啟」 |
 
-  判斷方式是 User-Agent（Safari 版本看 `Version/NN`，iOS 26 的系統版本號被凍結在 18_6，不能用）。箭頭位置是依各瀏覽器預設版面估的，所以文字裡也會寫「右上角／右下角」。
+  卡片下方有「找不到？看各瀏覽器的做法」折疊區，逐一列出各瀏覽器的做法，並附「複製網址」。
 - **電腦**沒有安裝視窗時（Safari、Firefox）：顯示文字說明（Mac Safari：「檔案」→「加入 Dock」）。
 - 已經用 App 開啟時（`display-mode: standalone`）按鈕會隱藏。
 - 「分享給朋友」用 Web Share API **只分享網址**，絕不分享照片；不支援的瀏覽器改成複製網址。
 - `public/manifest.webmanifest`＋`public/icons/`（192、512、maskable 512、apple-touch-icon 180，由 `tools/make_icons.py` 產生）。
 
-| iPhone 第 1 步 | iPhone 最後一步 | 在 LINE 裡打開 | Android Chrome |
+| iPhone 第 1 步 | 「找不到？」展開 | 在 LINE 裡打開 | Android Chrome |
 |---|---|---|---|
-| ![](docs/v4-ios26-step1.png) | ![](docs/v4-ios26-last.png) | ![](docs/v4-line.png) | ![](docs/v4-android-step1.png) |
+| ![](docs/v5-ios26-step1.png) | ![](docs/v5-help.png) | ![](docs/v5-line.png) | ![](docs/v5-android-chrome-step1.png) |
 
 **為什麼沒有 Service Worker**：Chrome 現在只要 manifest 就判定可安裝（測試用 CDP `Page.getInstallabilityErrors` 確認是 0 個錯誤）。加 SW 才能「沒網路時從主畫面打開」，但它要開 `worker-src`，而且 SW 能攔截所有請求，等於多一段要審的程式、多一個可能出錯的地方。這個工具已經有「下載單一 HTML 離線用」，所以選擇不加，CSP 維持 `worker-src 'none'`、`connect-src 'none'`。代價：從主畫面打開 App 時需要網路載入頁面（載入後照樣可以斷網使用）。
 
