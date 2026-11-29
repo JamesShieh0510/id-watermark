@@ -28,6 +28,8 @@ def load_headers():
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     extra = load_headers()
+    extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map,
+                      ".webmanifest": "application/manifest+json"}
 
     def end_headers(self):
         for k, v in self.extra:

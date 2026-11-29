@@ -2,16 +2,79 @@
 
 免費的證件照浮水印工具。**照片全程在你的瀏覽器裡處理，這個網頁沒有上傳功能。**
 
-1. 選照片 → 2. 打上「僅供○○申請使用＋日期」斜向滿版浮水印 → 3. 用全黑色塊遮住用不到的欄位 → 4. 下載 JPG／PNG（或直接分享到 LINE）
+1. 選照片 → 2. 打上「僅供○○申請使用＋日期＋追蹤碼」斜向滿版浮水印 → 3. 用全黑色塊遮住用不到的欄位 → 4. 下載 JPG／PNG（或直接分享到 LINE）
 
-![手機畫面](docs/mobile-390x844.png)
+| 首頁 | 完成畫面（安全檢查） | 驗證結果 |
+|---|---|---|
+| ![首頁](docs/v3-home.png) | ![完成畫面](docs/v3-finish.png) | ![驗證](docs/v3-verify.png) |
+
+輸出範例（追蹤碼＋防翻拍細紋＋簽章 QR）：
+
+![輸出範例](docs/result-signed-sample.jpg)
+
+## 功能
+
+| 功能 | 預設 | 在哪裡 |
+|---|---|---|
+| 浮水印「僅供○○申請使用 日期 #追蹤碼」 | 開 | 步驟 2 |
+| **外流追蹤碼**（例如 `#K7Q2`） | 開 | 步驟 2「進階」可關 |
+| 防翻拍細紋（很淡的交錯波浪線） | 開 | 步驟 2「進階」可關 |
+| 數位簽章 QR code | 關 | 步驟 2「進階」 |
+| 安全檢查清單：GPS 已去除／浮水印／已遮 N 處／追蹤碼／簽章 | — | 步驟 4 |
+| 下載發送紀錄（.txt） | — | 步驟 4 |
+| 驗證一張照片 | — | 頁面最下方連結 |
+| 下載整個工具（單一 HTML）、安裝成 App、分享給朋友 | — | 頁面最下方 |
+
+### 外流追蹤碼
+
+- 每張輸出都有一組 4 碼隨機碼，用 `crypto.getRandomValues` 產生，字母表 `23456789ABCDEFGHJKLMNPQRSTUVWXYZ`（去掉 0/O、1/I 這類容易看錯的字），共 32⁴ ≈ 100 萬種。
+- 追蹤碼接在浮水印文字後面，也放進下載檔名。
+- 換一張照片，或回去改了用途／日期，就會換一組新碼：同一張證件給房東和給銀行，拿到的碼不同。
+- **「下載發送紀錄」** 在本機產生一個 `.txt`：追蹤碼、用途、日期、傳給誰（可不填）、浮水印全文、照片檔名、照片的 SHA-256、簽章指紋、建立時間。這是 Blob 直接下載，網頁不存任何東西。
+- SHA-256 只能證明「某個檔案就是當初傳出去的那一份」；對方重新壓縮或截圖後雜湊就會不同，這時候要靠浮水印上的追蹤碼。
+
+### 數位簽章 QR code（進階，預設關）
+
+- 用 WebCrypto **Ed25519** 簽名；瀏覽器不支援時自動改用 **ECDSA P-256**，介面會寫出來。
+- 被簽的內容：`IDWM1 <演算法>`、用途、日期、追蹤碼、公鑰指紋（公鑰 SHA-256 前 8 bytes）。QR 裡放這 5 行＋簽章＋公鑰（base64url），一般 QR 掃描器讀得出純文字。
+- 金鑰：預設每張照片產生新的一把。想一直用同一把，按「下載金鑰檔」（JWK，含私鑰），下次「載入金鑰檔」。**不存在 localStorage 或任何瀏覽器儲存空間**，按「清除照片」也會一起丟掉。
+- 驗證：頁面最下方「驗證一張照片」→ 選圖 → 在本機解 QR、驗簽，顯示「內容沒被改過 ✓」或「驗證失敗 ✗」、公鑰指紋；載入自己的金鑰檔會顯示指紋是否相同。
+- **限制（誠實說明）**：簽章只證明「QR 裡的文字沒被改過、是同一把金鑰簽的」，**不能證明金鑰是誰的**。任何人都能自己產生一把金鑰簽一張圖；要確認是你，對方得事先知道你的公鑰指紋。簽章也不保護 QR 以外的畫面：有人把 QR 剪下貼到別張圖，驗證一樣會過，所以它是補充，不取代浮水印。
+- QR 大小：模組 = 照片短邊 / 250（最少 3 px），1600×1010 的照片約 250 px 見方，放右下角白底。測試確認 JPEG 品質 70 重壓＋縮到 60% 後仍能驗證；翻拍（有透視變形）讀不到。
+
+### QR code 實作與授權
+
+沒有用任何第三方程式庫，QR 編碼、解碼、Reed-Solomon 糾錯都寫在 `index.html` 裡（`// QR-BEGIN` 到 `// QR-END`，約 400 行）：
+
+- 編碼器的版本表、分塊、遮罩與格式資訊的寫法，參考 [Project Nayuki 的 QR Code generator library](https://www.nayuki.io/page/qr-code-generator-library)（MIT License，Copyright © Project Nayuki），重新改寫成只支援位元組模式＋M 級糾錯的精簡版。原授權：
+  > Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+- 解碼器（找定位框、仿射取樣、格式資訊、Berlekamp-Massey／Forney 糾錯）是自己寫的，只處理沒有透視變形的 QR。
+
+## 下載整個工具，離線自己用
+
+頁面最下方有「下載整個工具，離線自己用」按鈕。整個工具就是 `index.html` 一個檔案：下載後用瀏覽器直接打開（`file://`），不需要網路、不需要這個網站，追蹤碼、簽章、驗證都能用（測試有把檔案複製到別的資料夾、離線跑完整流程）。
+
+原始碼：<https://github.com/JamesShieh0510/id-watermark>
+
+## 安裝成 App（PWA）
+
+- **Android／電腦 Chrome、Edge**：頁面最下方「安裝成 App」，會跳出瀏覽器的安裝視窗（`beforeinstallprompt`）。電腦上也可以加入書籤或把分頁釘選起來。
+- **iPhone／iPad Safari**：沒有安裝 API，按「安裝成 App」會顯示「按分享 → 加入主畫面」。
+- 已經用 App 開啟時（`display-mode: standalone`）按鈕會隱藏。
+- 「分享給朋友」用 Web Share API **只分享網址**，絕不分享照片；不支援的瀏覽器改成複製網址。
+- `public/manifest.webmanifest`＋`public/icons/`（192、512、maskable 512、apple-touch-icon 180，由 `tools/make_icons.py` 產生）。
+
+![安裝按鈕](docs/v3-install.png) ![iOS 說明](docs/v3-ios-guide.png)
+
+**為什麼沒有 Service Worker**：Chrome 現在只要 manifest 就判定可安裝（測試用 CDP `Page.getInstallabilityErrors` 確認是 0 個錯誤）。加 SW 才能「沒網路時從主畫面打開」，但它要開 `worker-src`，而且 SW 能攔截所有請求，等於多一段要審的程式、多一個可能出錯的地方。這個工具已經有「下載單一 HTML 離線用」，所以選擇不加，CSP 維持 `worker-src 'none'`、`connect-src 'none'`。代價：從主畫面打開 App 時需要網路載入頁面（載入後照樣可以斷網使用）。
 
 ## 為什麼可以相信它沒上傳
 
 | 疑慮 | 怎麼回答 |
 |---|---|
 | 照片會不會傳到伺服器？ | 沒有伺服器程式。照片用 Canvas 在瀏覽器裡畫，程式裡沒有任何上傳、`fetch`、`XMLHttpRequest`。 |
-| 程式說沒有，但會不會偷偷加？ | 內容安全政策（CSP）寫死 `connect-src 'none'`、`img-src blob: data:`、`form-action 'none'`：瀏覽器會拒絕這個網頁的所有對外連線，不是「承諾不傳」而是「傳不出去」。同時放在 HTTP 標頭（`public/_headers`）和 `<meta>`。 |
+| 程式說沒有，但會不會偷偷加？ | 內容安全政策（CSP）寫死 `connect-src 'none'`、`img-src 'self' blob: data:`（`'self'` 只為了 App 圖示）、`form-action 'none'`：瀏覽器會拒絕這個網頁的所有對外連線，不是「承諾不傳」而是「傳不出去」。同時放在 HTTP 標頭（`public/_headers`）和 `<meta>`。 |
+| 簽章金鑰、發送紀錄存在哪？ | 不存。金鑰只在記憶體，要留就自己下載金鑰檔；發送紀錄是直接下載的 .txt。測試確認 localStorage／sessionStorage／IndexedDB 都是空的。 |
 | 第三方程式、字型、分析？ | 沒有。`default-src 'none'`，唯一的程式和樣式用 SHA-256 hash 白名單鎖住，改一個字就不會執行；字型用系統字。沒有 cookie、localStorage、分析、廣告。 |
 | 怎麼自己驗證？ | 打開網頁後開飛航模式照樣能用；或下載這個 HTML 檔斷網直接開；或用電腦 DevTools 的 Network 分頁看。 |
 | GPS／拍攝資訊？ | 照片重新繪製到 Canvas 再輸出，EXIF（含 GPS、手機型號、時間）全部不會帶出去。測試有驗證。 |
@@ -24,11 +87,13 @@
 
 ```
 public/            ← 要部署的只有這個資料夾
-  index.html       ← 整個工具（HTML + CSS + JS 都在這一個檔，約 30 KB）
+  index.html       ← 整個工具（HTML + CSS + JS + QR 編解碼都在這一個檔，約 77 KB）
   _headers         ← Cloudflare Pages／Netlify 的安全標頭（CSP 等）
+  manifest.webmanifest, icons/  ← 安裝成 App 用（離線單檔不需要）
 tools/
   update_csp.py    ← 改了 index.html 的程式或樣式後，重新計算 CSP hash
   serve.py         ← 本機預覽（會套用 _headers，跟線上一致）
+  make_icons.py    ← 產生 App 圖示
 tests/
   make_fake_id.py  ← 產生假身分證（王小明／A1XXXXXXXX／範例，含假 GPS）
   e2e.py           ← Playwright 端到端測試
@@ -48,7 +113,9 @@ python3 tools/update_csp.py --check  # 檢查 hash 是否最新
 ~/video-work/.venv/bin/python tests/e2e.py
 ```
 
-測試內容：手機 390×844 開頁 → 立刻切離線 → 上傳假證件 → 沒填用途會被擋 → 填用途 → 滑鼠和觸控各畫一個遮罩 → 下載 → 檢查輸出無 EXIF／GPS、遮罩區全黑、浮水印鋪滿四個象限 → 確認處理過程零網路請求 → 架一個假的「收資料伺服器」，在頁面裡試 `fetch`、`sendBeacon`、外連圖片，確認它收到 0 個請求 → `file://` 離線開單檔再跑一次。
+測試內容（83 項）：手機 390×844 開頁 → 立刻切離線 → 上傳假證件 → 沒填用途會被擋 → 填用途 → 滑鼠和觸控各畫一個遮罩 → 下載照片＋發送紀錄 → 檢查輸出無 EXIF／GPS、遮罩區全黑、浮水印鋪滿四個象限、追蹤碼出現在浮水印和紀錄檔、紀錄檔的 SHA-256 等於照片 → 開簽章再跑一次 → zbar 讀得出 QR → JPEG 品質 70＋縮 60% 後驗證通過、竄改用途後驗證失敗、載入金鑰檔比對指紋 → 瀏覽器儲存空間是空的 → 確認全程零網路請求 → 架一個假的「收資料伺服器」，在頁面裡試 `fetch`、`sendBeacon`、外連圖片，確認它收到 0 個請求 → PWA：manifest、圖示尺寸、Chrome 可安裝性、分享只送網址、複製網址備援、iOS 說明 → 模擬不支援 Ed25519 的瀏覽器（改用 P-256）→ 把單一 HTML 複製到別的資料夾，`file://` 離線再跑一次（含簽章與驗證）。
+
+`zbarimg`（`brew install zbar`）沒裝的話會跳過那一項。
 
 ## 部署（Cloudflare Pages，免費）
 
@@ -89,6 +156,9 @@ npx wrangler pages deploy public --project-name id-watermark
 ## 已知取捨
 
 - **沒有 Service Worker**：選擇「單一 HTML 檔」來達成離線。打開網頁後斷網整個流程都能用；也可以下載這個檔離線開。代價是「沒網路時重新整理網頁」要靠瀏覽器快取，不保證能開。這樣換到的是 CSP 完全不用為 Service Worker 開 `connect-src` 例外。
+- 追蹤碼是 4 碼（約 100 萬種），夠用來分辨自己傳出去的幾十份；同一張照片、同一個用途和日期重複下載會是同一組碼，要分給兩個人請改一下用途。
+- 簽章 QR 約佔照片短邊的 1/4。再小的話縮圖後就讀不到，這是「小」和「縮圖重壓後還能驗證」之間的取捨。驗證只認得這個工具產生、沒被翻拍的 QR。
+- Ed25519 需要較新的瀏覽器（Chrome 137+、Safari 17+、Firefox 129+）；舊瀏覽器自動改用 P-256。用 Ed25519 簽的圖，在不支援的瀏覽器上會顯示「無法驗證」。
 - 照片長邊超過 2400 px 會先縮小（省手機記憶體，證件照用不到更大）。
 - `require-trusted-types-for` 目前只有 Chromium 系瀏覽器會執行；其他瀏覽器忽略，但 `connect-src 'none'` 等核心規則各瀏覽器都支援。
 - 「清除」只能清掉網頁持有的資料；手機相簿裡的原圖和下載的成品要自己刪。

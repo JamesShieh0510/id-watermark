@@ -6,24 +6,34 @@
 會做的事：
 1. 用 tools/serve.py 起本機伺服器（套用 public/_headers）
 2. 手機尺寸 390x844 開頁面，載入後立刻切成離線
-3. 上傳假身分證 → 填用途 → 用滑鼠和觸控各畫一個遮罩 → 下載
+3. 上傳假身分證 → 填用途 → 用滑鼠和觸控各畫一個遮罩 → 下載照片＋發送紀錄
 4. 檢查輸出：EXIF/GPS 已去除、遮罩區是黑的、浮水印鋪滿四個象限
-5. 檢查網路紀錄：只有頁面本身，處理過程零請求
-6. 檢查 CSP 真的擋得住 fetch / 圖片外連
-7. 用 file:// 開啟單一 HTML 檔，離線再跑一次
+5. 追蹤碼：出現在浮水印與發送紀錄，紀錄檔的 SHA-256 等於輸出檔
+6. 數位簽章 QR：JPEG 品質 70 重壓＋縮到 60% 後仍驗證通過；竄改內容後驗證失敗；
+   有裝 zbarimg 的話，順便確認一般 QR 掃描器讀得出來
+7. 檢查網路紀錄：只有頁面本身，處理過程零請求；瀏覽器儲存空間沒被用到
+8. 檢查 CSP 真的擋得住 fetch / 圖片外連
+9. PWA：manifest、圖示、Chrome 可安裝性檢查、分享只送網址、iOS 加入主畫面說明
+10. 把單一 HTML 複製到別的資料夾，用 file:// 離線再跑一次（含追蹤碼、簽章、驗證）
 截圖與成品存到 docs/
 """
+import hashlib
+import io
+import json
 import pathlib
+import re
+import shutil
 import socket
 import subprocess
 import sys
 import tempfile
 import time
+import urllib.request
 import warnings
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 
-from PIL import Image
+from PIL import Image, ImageDraw
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -33,6 +43,7 @@ IMG_W, IMG_H = 1600, 1010
 # 假證件上要遮的兩列（圖片座標）
 MASK_BIRTH = (320, 335, 900, 420)
 MASK_ID = (320, 740, 900, 830)
+FP_RE = r"[0-9A-F]{4}(-[0-9A-F]{4}){3}"
 
 results = []
 
@@ -56,6 +67,24 @@ document.addEventListener('securitypolicyviolation', e => {
   window.__csp.push(e.violatedDirective + ' ' + e.blockedURI);
 });
 """
+
+
+def launch(pw):
+    try:
+        return pw.chromium.launch()
+    except Exception:  # 沒裝 Playwright 自帶的 Chromium 就改用本機 Chrome
+        return pw.chromium.launch(channel="chrome", headless=True)
+
+
+def wait_text(page, sel, cond, tries=100):
+    """CSP 禁止 eval，所以不能用 wait_for_function，改成輪詢。"""
+    t = ""
+    for _ in range(tries):
+        t = page.inner_text(sel)
+        if cond(t):
+            return t
+        page.wait_for_timeout(100)
+    return t
 
 
 def canvas_point(page, ix, iy):
@@ -84,17 +113,22 @@ def touch_drag(page, cdp, rect):
     cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 
 
-def run_flow(page, fake, out_path, cdp=None, shots=False):
+def run_flow(page, fake, out_path, cdp=None, shots=False, sign=False, tag=""):
     page.set_input_files("#file", str(fake))
     page.wait_for_selector("#stage:not(.hidden)")
     if shots:
         page.screenshot(path=str(DOCS / "mobile-1-photo.png"))
     page.click("#to2")
+    page.fill("#purpose", "")
     # 沒填用途不能往下
     page.click("#to3")
-    check("沒填用途會被擋下", page.is_visible("#purposeErr"))
+    check(f"{tag}沒填用途會被擋下", page.is_visible("#purposeErr"))
     page.fill("#purpose", "租屋")
+    if not page.is_visible("#optSig"):
+        page.click("#advMore summary")
+    page.set_checked("#optSig", sign)
     if shots:
+        page.click("#advMore summary")   # 截圖時收起來，維持乾淨
         page.screenshot(path=str(DOCS / "mobile-2-watermark.png"))
     page.click("#to3")
     page.wait_for_selector("#step3:not(.hidden)")
@@ -106,20 +140,39 @@ def run_flow(page, fake, out_path, cdp=None, shots=False):
     else:
         mouse_drag(page, MASK_ID)
     n = page.inner_text("#maskCount")
-    check("滑鼠＋觸控各畫一個遮罩", n == "2", f"maskCount={n}")
+    check(f"{tag}滑鼠＋觸控各畫一個遮罩", n == "2", f"maskCount={n}")
     if shots:
         page.screenshot(path=str(DOCS / "mobile-3-mask.png"))
     page.click("#to4")
     page.wait_for_selector("#step4:not(.hidden)")
+    if sign:
+        wait_text(page, "#checklist", lambda t: "Ed25519" in t or "P-256" in t)
     page.wait_for_timeout(100)
     if shots:
         page.screenshot(path=str(DOCS / "mobile-4-download.png"))
+    code = page.inner_text("#checklist .code").strip()
+    preview = page.inner_text("#wmPreview")
+    check(f"{tag}追蹤碼格式正確（無 0/O/1/I）且出現在浮水印文字",
+          re.fullmatch(r"#[2-9A-HJ-NP-Z]{4}", code) is not None and preview.endswith(" " + code), f"{code} / {preview}")
     with page.expect_download() as dl:
         page.click("#downloadBtn")
     d = dl.value
     d.save_as(str(out_path))
-    check("下載檔名", d.suggested_filename.startswith("證件_租屋_") and d.suggested_filename.endswith(".jpg"),
-          d.suggested_filename)
+    check(f"{tag}下載檔名", d.suggested_filename.startswith("證件_租屋_") and d.suggested_filename.endswith(".jpg")
+          and code[1:] in d.suggested_filename, d.suggested_filename)
+    page.fill("#recipient", "房東王先生")
+    with page.expect_download() as dl:
+        page.click("#recordBtn")
+    rec_path = pathlib.Path(tempfile.mkdtemp()) / (out_path.stem + "_record.txt")
+    dl.value.save_as(str(rec_path))
+    rec = rec_path.read_text(encoding="utf-8-sig")
+    sha = hashlib.sha256(out_path.read_bytes()).hexdigest()
+    check(f"{tag}發送紀錄含追蹤碼、用途、收件人",
+          f"追蹤碼：{code}" in rec and "用途：租屋" in rec and "房東王先生" in rec and f"{code}" in rec.split("浮水印：")[1].splitlines()[0])
+    check(f"{tag}發送紀錄的 SHA-256 等於下載的照片", f"照片 SHA-256：{sha}" in rec, sha[:16])
+    if sign:
+        check(f"{tag}發送紀錄記下簽章指紋", re.search("公鑰指紋 " + FP_RE, rec) is not None)
+    return code
 
 
 def verify_output(path, src):
@@ -150,6 +203,82 @@ def verify_output(path, src):
     check("浮水印鋪滿四個象限", ok_all)
 
 
+# ---------- 簽章 QR ----------
+def qr_src():
+    html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
+    return html.split("// QR-BEGIN", 1)[1].split("// QR-END", 1)[0]
+
+
+def qr_box(w, h, size):
+    """跟 index.html 的 drawQR 用同一套公式算 QR 位置。"""
+    s = min(w, h)
+    mod = max(3, int(s / 250 + 0.5))
+    total = (size + 6) * mod
+    margin = int(s * 0.02 + 0.5)
+    return w - total - margin, h - total - margin, mod, total
+
+
+def tampered_copy(page, src, dst):
+    """用工具自己的 QR 解碼器讀出內容，把用途改成「銀行」再編回去貼上（簽章、公鑰都不變）。
+    page.evaluate 走 DevTools 協定，不受頁面 CSP 的 eval 限制。"""
+    im = Image.open(src).convert("L")
+    w, h = im.size
+    crop = im.crop((w // 2, h // 2, w, h))
+    js = "(g) => { " + qr_src() + """
+      const b = QR.decodeImage(new Uint8Array(g.d), g.w, g.h);
+      if (!b) return null;
+      const t = new TextDecoder().decode(b).replace('\\n租屋\\n', '\\n銀行\\n');
+      const q = QR.encode(new TextEncoder().encode(t));
+      return { text: t, size: q.size, mod: q.mod };
+    }"""
+    r = page.evaluate(js, {"d": list(crop.getdata()), "w": crop.width, "h": crop.height})
+    if not r:
+        return None
+    out = Image.open(src).convert("RGB")
+    x0, y0, mod, total = qr_box(w, h, r["size"])
+    dr = ImageDraw.Draw(out)
+    dr.rectangle((x0, y0, x0 + total - 1, y0 + total - 1), fill="white")
+    for y, row in enumerate(r["mod"]):
+        for x, v in enumerate(row):
+            if v:
+                px, py = x0 + (x + 3) * mod, y0 + (y + 3) * mod
+                dr.rectangle((px, py, px + mod - 1, py + mod - 1), fill="black")
+    out.save(dst, quality=92)
+    return r["text"]
+
+
+def verify_image(page, path):
+    page.click("#verifyLink")
+    page.wait_for_selector("#verifyPanel:not(.hidden)")
+    page.set_input_files("#vFile", str(path))
+    res = wait_text(page, "#vResult", lambda t: bool(t) and "檢查中" not in t)
+    return res, page.inner_text("#vInfo")
+
+
+def signed_checks(page, out, tmp, tag="", shots=False, key_file=None):
+    """簽章 QR：重壓縮＋縮小後仍通過，竄改後失敗。"""
+    im = Image.open(out).convert("RGB")
+    small = tmp / f"recompressed{len(results)}.jpg"
+    im.resize((round(im.width * 0.6), round(im.height * 0.6)), Image.LANCZOS).save(small, quality=70)
+    res, info = verify_image(page, small)
+    check(f"{tag}簽章：JPEG 品質 70＋縮到 60% 後驗證通過", "內容沒被改過" in res, f"{res} / {info!r}")
+    check(f"{tag}驗證畫面顯示用途、追蹤碼、公鑰指紋",
+          "租屋" in info and re.search(r"#[2-9A-HJ-NP-Z]{4}", info) is not None and re.search(FP_RE, info) is not None)
+    if key_file:
+        page.set_input_files("#vKeyFile", str(key_file))
+        info2 = wait_text(page, "#vInfo", lambda t: "你的金鑰" in t, tries=30)
+        check(f"{tag}載入自己的金鑰檔，比對指紋相同", "指紋相同" in info2, info2[-40:])
+    if shots:
+        page.screenshot(path=str(DOCS / "v3-verify.png"))
+    page.click("#vBack")
+    bad = tmp / f"tampered{len(results)}.jpg"
+    t = tampered_copy(page, out, bad)
+    check(f"{tag}（對照）讀得出原 QR 並改掉用途", t is not None and "\n銀行\n" in t)
+    res, _ = verify_image(page, bad)
+    check(f"{tag}竄改用途後驗證失敗", "驗證失敗" in res, res)
+    page.click("#vBack")
+
+
 def attacker_server():
     """假的「收資料」伺服器：任何請求打到它就記下來。用來證明瀏覽器真的沒送出。"""
     import http.server
@@ -171,6 +300,83 @@ def attacker_server():
     return srv, hits
 
 
+# ---------- PWA ----------
+def pwa_checks(pw, base, tmp):
+    with urllib.request.urlopen(base + "manifest.webmanifest") as r:
+        ctype = r.headers.get("Content-Type", "")
+        m = json.loads(r.read().decode("utf-8"))
+    check("manifest 內容正確", m["name"] == "證件照浮水印" and m["short_name"] == "證件浮水印" and
+          m["display"] == "standalone" and m["start_url"] == "./" and m["scope"] == "./", ctype)
+    sizes = {}
+    for ic in m["icons"] + [{"src": "icons/apple-touch-icon-180.png", "sizes": "180x180"}]:
+        with urllib.request.urlopen(base + ic["src"]) as r:
+            im = Image.open(io.BytesIO(r.read()))
+            sizes[ic["src"]] = im.size == tuple(int(x) for x in ic["sizes"].split("x"))
+    check("圖示都在、尺寸正確（192／512／maskable／apple 180）", all(sizes.values()) and len(sizes) == 4, str(sizes))
+    check("有 maskable 圖示", any(i.get("purpose") == "maskable" for i in m["icons"]))
+
+    # Chrome 的可安裝性檢查要用非無痕的 profile
+    ctx = pw.chromium.launch_persistent_context(str(tmp / "profile"), channel="chrome", headless=True,
+                                                viewport={"width": 390, "height": 844}, device_scale_factor=3)
+    ctx.add_init_script(VIOLATION_HOOK + """
+      window.__shared = [];
+      navigator.share = (d) => { window.__shared.push(Object.keys(d).sort().join(',') + '|' + d.url); return Promise.resolve(); };
+      navigator.canShare = () => true;
+    """)
+    page = ctx.pages[0] if ctx.pages else ctx.new_page()
+    reqs = []
+    page.on("request", lambda q: reqs.append(q.url))
+    page.goto(base)
+    page.wait_for_load_state("load")
+    cdp = ctx.new_cdp_session(page)
+    errs = []
+    for _ in range(30):
+        errs = cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]
+        if not errs:
+            break
+        page.wait_for_timeout(200)
+    check("Chrome 可安裝性檢查通過（不需要 Service Worker）", errs == [], str(errs))
+    mf = cdp.send("Page.getAppManifest")
+    check("Chrome 讀到 manifest、沒有解析錯誤",
+          mf.get("url", "").endswith("manifest.webmanifest") and not mf.get("errors"), str(mf.get("errors")))
+    check("「安裝成 App」按鈕顯示", page.is_visible("#installBtn"))
+    page.click("#shareToolBtn")
+    shared = page.evaluate("window.__shared")
+    check("分享給朋友：只分享網址，不帶任何檔案", shared == [f"text,title,url|{base}"], str(shared))
+    check("PWA 相關資源沒有 CSP 違規", page.evaluate("window.__csp") == [], str(page.evaluate("window.__csp")))
+    page.locator("#toolBox").scroll_into_view_if_needed()
+    page.screenshot(path=str(DOCS / "v3-install.png"))
+    others = [u for u in reqs if not u.startswith(base)]
+    check("PWA 頁面零外部請求（只抓自己的 HTML／manifest／圖示）", others == [], str(others))
+    ctx.close()
+
+    b = launch(pw)
+    # 沒有 Web Share 的瀏覽器：複製網址
+    c2 = b.new_context(viewport={"width": 390, "height": 844}, permissions=["clipboard-read", "clipboard-write"])
+    c2.add_init_script("delete Navigator.prototype.share; delete Navigator.prototype.canShare;")
+    p = c2.new_page()
+    p.goto(base)
+    p.click("#shareToolBtn")
+    note = wait_text(p, "#shareNote", lambda t: bool(t), tries=30)
+    clip = p.evaluate("navigator.clipboard.readText()")
+    check("不支援分享時改成複製網址", note == "已複製網址" and clip == base, f"{note} / {clip}")
+    c2.close()
+
+    # iPhone Safari：沒有安裝 API，按鈕顯示「按分享 → 加入主畫面」
+    ios_ua = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
+              "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")
+    c3 = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True,
+                       has_touch=True, user_agent=ios_ua)
+    p = c3.new_page()
+    p.goto(base)
+    p.click("#installBtn")
+    check("iOS：按「安裝成 App」顯示加入主畫面說明", p.is_visible("#iosGuide") and "加入主畫面" in p.inner_text("#iosGuide"))
+    p.locator("#toolBox").scroll_into_view_if_needed()
+    p.screenshot(path=str(DOCS / "v3-ios-guide.png"))
+    c3.close()
+    b.close()
+
+
 def main():
     tmp = pathlib.Path(tempfile.mkdtemp())
     fake = tmp / "fake_id.jpg"
@@ -179,6 +385,12 @@ def main():
 
     r = subprocess.run([sys.executable, str(ROOT / "tools" / "update_csp.py"), "--check"])
     check("CSP hash 與內嵌程式一致", r.returncode == 0)
+    hdr = (ROOT / "public" / "_headers").read_text(encoding="utf-8")
+    html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
+    for name, text in (("_headers", hdr), ("<meta>", html)):
+        check(f"{name} CSP 仍是 connect-src 'none'、worker-src 'none'",
+              "connect-src 'none'" in text and "worker-src 'none'" in text and "unsafe-" not in text)
+    check("沒有外部程式／CDN", not re.search(r"<script[^>]+src=|<link[^>]+stylesheet", html))
 
     port = free_port()
     server = subprocess.Popen([sys.executable, str(ROOT / "tools" / "serve.py"), str(port)],
@@ -192,10 +404,7 @@ def main():
             time.sleep(0.1)
     try:
         with sync_playwright() as pw:
-            try:
-                browser = pw.chromium.launch()
-            except Exception:  # 沒裝 Playwright 自帶的 Chromium 就改用本機 Chrome
-                browser = pw.chromium.launch(channel="chrome", headless=True)
+            browser = launch(pw)
             ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3,
                                       is_mobile=True, has_touch=True, accept_downloads=True,
                                       locale="zh-TW")
@@ -211,6 +420,7 @@ def main():
             check("伺服器回應帶 CSP 標頭", "connect-src 'none'" in csp and "frame-ancestors 'none'" in csp)
             page.wait_for_load_state("load")
             page.screenshot(path=str(DOCS / "mobile-390x844.png"))
+            page.screenshot(path=str(DOCS / "v3-home.png"))
             page.screenshot(path=str(DOCS / "mobile-full-page.png"), full_page=True)
             loaded = list(reqs)
 
@@ -222,8 +432,34 @@ def main():
             out = DOCS / "result-sample.jpg"
             run_flow(page, fake, out, cdp=cdp, shots=True)
             verify_output(out, fake)
+
+            # ---- 數位簽章（一樣離線） ----
+            page.click("#clearBtn")
+            signed = DOCS / "result-signed-sample.jpg"
+            run_flow(page, fake, signed, cdp=cdp, sign=True, tag="［簽章］")
+            page.evaluate("document.getElementById('step4').scrollIntoView({block: 'start'})")
+            page.wait_for_timeout(100)
+            page.screenshot(path=str(DOCS / "v3-finish.png"))
+            page.click("#back3")
+            page.click("#back2")
+            with page.expect_download() as dl:
+                page.click("#keyDl")
+            key_file = tmp / "key.json"
+            dl.value.save_as(str(key_file))
+            kj = json.loads(key_file.read_text(encoding="utf-8"))
+            check("金鑰檔是 JWK（含私鑰）且附指紋",
+                  kj.get("format") == "id-watermark-key" and "d" in kj.get("jwk", {}) and re.fullmatch(FP_RE, kj["fingerprint"]),
+                  kj.get("alg", ""))
+            if shutil.which("zbarimg"):
+                z = subprocess.run(["zbarimg", "-q", "--raw", str(signed)], capture_output=True, text=True).stdout
+                check("一般 QR 掃描器（zbar）讀得出簽章 QR", z.startswith("IDWM1 ") and "\n租屋\n" in z, z[:20])
+            signed_checks(page, signed, tmp, tag="［簽章］", shots=True, key_file=key_file)
+            st = page.evaluate("""async () => localStorage.length + sessionStorage.length +
+                (indexedDB.databases ? (await indexedDB.databases()).length : 0)""")
+            check("瀏覽器儲存空間完全沒用到", st == 0, str(st))
+
             during = [u for u in reqs[len(loaded):] if not u.startswith(("blob:", "data:"))]
-            check("處理照片過程中零網路請求", during == [], str(during))
+            check("處理照片、簽章、驗證過程中零網路請求", during == [], str(during))
             check("頁面載入只抓自己（同源）", all(u.startswith(base) for u in loaded), str(loaded))
             print("   載入時的請求：", loaded)
 
@@ -257,8 +493,34 @@ def main():
                   f"hits={hits} violations={viol}")
             evil.shutdown()
             href = page.get_attribute("#selfDl", "href")
-            check("「下載這個工具」連結指向自己", href == "/", str(href))
+            check("「下載整個工具」按鈕在最上層可見、指向自己", href == "/" and page.is_visible("#selfDl"), str(href))
             ctx.close()
+
+            # ---- PWA ----
+            pwa_checks(pw, base, tmp)
+
+            # ---- 不支援 Ed25519 的瀏覽器：改用 ECDSA P-256 ----
+            cx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
+                                     accept_downloads=True)
+            cx.add_init_script("""
+              for (const fn of ['generateKey', 'importKey', 'sign', 'verify']) {
+                const orig = SubtleCrypto.prototype[fn];
+                SubtleCrypto.prototype[fn] = function (...a) {
+                  const alg = fn === 'importKey' ? a[2] : a[0];
+                  if (alg && (alg === 'Ed25519' || alg.name === 'Ed25519'))
+                    return Promise.reject(new DOMException('no', 'NotSupportedError'));
+                  return orig.apply(this, a);
+                };
+              }""")
+            px = cx.new_page()
+            px.goto(base)
+            cx.set_offline(True)
+            pecdsa = tmp / "ecdsa.jpg"
+            run_flow(px, fake, pecdsa, cdp=cx.new_cdp_session(px), sign=True, tag="［P-256］")
+            check("［P-256］介面說明改用 ECDSA P-256", "P-256" in px.inner_text("#checklist")
+                  and not px.locator("#sigAlgNote").evaluate("e => e.classList.contains('hidden')"))
+            signed_checks(px, pecdsa, tmp, tag="［P-256］")
+            cx.close()
 
             # ---- file:// 單檔離線 ----
             ctx2 = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
@@ -267,8 +529,18 @@ def main():
             p2 = ctx2.new_page()
             errs2 = []
             p2.on("pageerror", lambda e: errs2.append(str(e)))
-            p2.goto((ROOT / "public" / "index.html").as_uri())
-            run_flow(p2, fake, tmp / "file_result.jpg", cdp=ctx2.new_cdp_session(p2))
+            # 模擬「下載整個工具」：只把那一個 HTML 放到別的資料夾
+            single = tmp / "offline" / "證件照浮水印.html"
+            single.parent.mkdir()
+            shutil.copy(ROOT / "public" / "index.html", single)
+            p2.goto(single.as_uri())
+            check("file:// 顯示「離線版」、不顯示下載鈕", p2.is_visible("#offlineNote") and not p2.is_visible("#selfDl"))
+            cdp2 = ctx2.new_cdp_session(p2)
+            run_flow(p2, fake, tmp / "file_result.jpg", cdp=cdp2, tag="［file://］")
+            p2.click("#clearBtn")
+            fsigned = tmp / "file_signed.jpg"
+            run_flow(p2, fake, fsigned, cdp=cdp2, sign=True, tag="［file:// 簽章］")
+            signed_checks(p2, fsigned, tmp, tag="［file://］")
             check("file:// 離線開單一 HTML 可用、無 CSP 違規",
                   not errs2 and p2.evaluate("window.__csp.length") == 0,
                   f"errs={errs2} csp={p2.evaluate('window.__csp')}")
@@ -279,6 +551,8 @@ def main():
 
     failed = [n for n, ok in results if not ok]
     print(f"\n{len(results) - len(failed)}/{len(results)} 通過")
+    if failed:
+        print("失敗：", failed)
     return 1 if failed else 0
 
 

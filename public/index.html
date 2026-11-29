@@ -3,10 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NFDFWI55qDg9+aw2cSlloA7DQYYoTFunM1zrH02m5Co='; style-src 'sha256-JiwOPZUZlmJiGVX4UAk4+UNUPKsr+zcYDaJA6cSKd2E='; img-src blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-T2eny46dnVKIfdcA6hvkUADsM7EFmkmn4gIUXZoxqn4='; style-src 'sha256-Tn9Xq5EhblyRoNLUQ7mKxW2gW5/bsAqZPhfPrGmzYHg='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0e13">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="證件浮水印">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="免費證件照浮水印工具。照片全程在你的手機裡處理，這個網頁沒有上傳功能。">
 <title>證件照浮水印</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0e13'/%3E%3Crect x='12' y='18' width='40' height='28' rx='4' fill='none' stroke='%233ef0c0' stroke-width='4'/%3E%3Cpath d='M14 44 L50 20' stroke='%23ff5a6a' stroke-width='4'/%3E%3C/svg%3E">
@@ -136,6 +142,40 @@ details.more[open] summary { border-bottom: 0; margin-bottom: 0; }
 .trust .why { color: var(--accent); font-size: 15px; margin-left: 8px; }
 code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; background: #0b1118; padding: 1px 6px; border-radius: 6px; word-break: break-all; }
 
+.toggle { display: flex; align-items: center; gap: 12px; min-height: 52px; font-size: 17px; cursor: pointer; }
+.toggle input { width: 24px; height: 24px; margin: 0; accent-color: var(--accent); flex: none; }
+.sigbox { margin: 0 0 8px 36px; }
+.sigbox .row { margin-top: 8px; }
+
+.checklist { list-style: none; margin: 4px 0 10px; padding: 12px 16px 8px; border-radius: 16px;
+  background: linear-gradient(160deg, #10302a 0%, #0d1a20 100%); border: 1px solid #1f5c4c; box-shadow: inset 0 1px 0 #3ef0c022; }
+.checklist .ttl { font-size: 13px; letter-spacing: 0.18em; color: var(--accent); padding: 0 0 6px; border: 0; }
+.checklist li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px dashed #1f5c4c; font-size: 17px; }
+.checklist .ttl + li { border-top: 0; }
+.ck { width: 26px; height: 26px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--accent-ink); font-weight: 900; font-size: 15px; }
+.ck.off { background: var(--line); color: var(--muted); }
+.checklist .v { margin-left: auto; font-weight: 700; color: var(--accent); text-align: right; }
+.checklist .v.off { color: var(--muted); font-weight: 400; }
+.checklist .v.code { font-family: ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.12em; font-size: 21px; color: var(--warn); }
+.trace-tip { font-size: 16px; color: var(--warn); margin: 0 0 4px; }
+.record { margin-top: 14px; padding-top: 6px; border-top: 1px solid var(--line); }
+.record input { min-height: 48px; font-size: 17px; }
+
+.vresult { font-size: 24px; font-weight: 800; margin: 14px 0 4px; }
+.vresult.ok { color: var(--accent); }
+.vresult.bad { color: var(--danger); }
+dl.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 16px; margin: 8px 0; }
+dl.kv dt { color: var(--muted); }
+dl.kv dd { margin: 0; font-weight: 700; word-break: break-all; }
+body.vmode .flow { display: none !important; }
+
+.toolbox .note { margin-top: 8px; }
+.links { text-align: center; font-size: 16px; margin: 10px 0 0; }
+.linkbtn { background: none; border: 0; padding: 10px 6px; min-height: 44px; font: inherit; font-size: 16px; color: var(--accent); text-decoration: underline; cursor: pointer; }
+.guide { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 0; padding: 10px; border-radius: 10px; background: #0b1118; border: 1px dashed var(--line); font-size: 17px; font-weight: 700; }
+.guide svg { width: 30px; height: 30px; flex: none; }
+
 footer { text-align: center; color: var(--muted); font-size: 15px; margin-top: 24px; }
 footer a { font-weight: 700; }
 </style>
@@ -154,7 +194,27 @@ footer a { font-weight: 700; }
     <span class="status" id="netStatus"><span class="dot" id="netDot"></span><span id="netText">偵測網路狀態中…</span></span>
   </section>
 
-  <ol class="steps" id="steps" aria-label="步驟">
+  <section class="panel hidden" id="verifyPanel">
+    <h2>驗證一張照片</h2>
+    <p class="note">選一張有簽章 QR code 的照片，在你的手機裡檢查，不會上傳。</p>
+    <label for="vFile" class="btn primary">選照片來驗證</label>
+    <input type="file" id="vFile" class="visually-hidden" accept="image/*" aria-label="選擇要驗證的照片">
+    <div id="vOut" class="hidden" aria-live="polite">
+      <p class="vresult" id="vResult"></p>
+      <dl class="kv" id="vInfo"></dl>
+    </div>
+    <div class="row"><label for="vKeyFile" class="btn small">載入金鑰檔比對</label></div>
+    <input type="file" id="vKeyFile" class="visually-hidden" accept=".json,application/json" aria-label="載入金鑰檔">
+    <p class="err hidden" id="vKeyErr"></p>
+    <details class="more">
+    <summary>驗證能證明什麼？</summary>
+    <p class="note">「沒被改過」代表 QR 裡的用途、日期、追蹤碼跟簽章對得上，是同一把金鑰簽的。它不能證明金鑰是誰的，要靠比對指紋或載入你自己的金鑰檔。</p>
+    <p class="note">只認得這個工具產生、沒被翻拍的 QR code（原檔、截圖、縮小、重新壓縮都可以）。</p>
+    </details>
+    <div class="row"><button class="btn small" id="vBack" type="button">返回</button></div>
+  </section>
+
+  <ol class="steps flow" id="steps" aria-label="步驟">
     <li data-step="1" class="now"><b>1</b>選照片</li>
     <li data-step="2"><b>2</b>打浮水印</li>
     <li data-step="3"><b>3</b>遮資料</li>
@@ -162,19 +222,19 @@ footer a { font-weight: 700; }
   </ol>
 
   <!-- 步驟 1 -->
-  <section class="panel picker" id="step1">
+  <section class="panel picker flow" id="step1">
     <h2>1. 選一張證件照片</h2>
     <label for="file" class="btn primary" id="pickBtn">選照片</label>
     <p class="note">會順便去除拍攝地點（GPS）等隱藏資訊。</p>
     <p class="err hidden" id="loadErr"></p>
   </section>
 
-  <div class="stage hidden" id="stage">
+  <div class="stage hidden flow" id="stage">
     <canvas id="canvas" aria-label="照片預覽"></canvas>
     <p class="hint" id="stageHint"></p>
   </div>
 
-  <section class="panel hidden" id="rotateRow">
+  <section class="panel hidden flow" id="rotateRow">
     <div class="row">
       <button class="btn small" id="rotateBtn" type="button">轉 90°</button>
       <button class="btn small" id="repickBtn" type="button">換一張</button>
@@ -183,7 +243,7 @@ footer a { font-weight: 700; }
   </section>
 
   <!-- 步驟 2 -->
-  <section class="panel hidden" id="step2">
+  <section class="panel hidden flow" id="step2">
     <h2>2. 打浮水印</h2>
     <label class="field" for="purpose">這張照片要給誰、做什麼用？</label>
     <input type="text" id="purpose" maxlength="24" placeholder="例如：中華電信門號、租屋" autocomplete="off" enterkeyhint="done">
@@ -213,6 +273,28 @@ footer a { font-weight: 700; }
       <button class="chip" type="button" data-v="white" aria-pressed="false"><span class="swatch sw-white"></span>白</button>
     </div>
     </details>
+    <details class="more" id="advMore">
+    <summary>進階：追蹤碼、細紋、數位簽章</summary>
+    <label class="toggle"><input type="checkbox" id="optTrace" checked>加上追蹤碼</label>
+    <label class="toggle"><input type="checkbox" id="optLines" checked>防翻拍細紋</label>
+    <label class="toggle"><input type="checkbox" id="optSig">加上數位簽章 QR code（進階）</label>
+    <div class="sigbox hidden" id="sigBox">
+      <p class="note">在照片右下角放一個 QR code，之後可以用「驗證一張照片」檢查內容有沒有被改過。</p>
+      <p class="note hidden" id="sigAlgNote">你的瀏覽器不支援 Ed25519，改用 ECDSA P-256（一樣可靠，QR 會大一點）。</p>
+      <p class="note" id="sigKeyState">金鑰：每次自動產生新的</p>
+      <div class="row">
+        <button class="btn small" id="keyDl" type="button">下載金鑰檔</button>
+        <label class="btn small" for="keyFile">載入金鑰檔</label>
+      </div>
+      <input type="file" id="keyFile" class="visually-hidden" accept=".json,application/json" aria-label="載入金鑰檔">
+      <p class="err hidden" id="keyErr"></p>
+      <details class="more">
+      <summary>簽章能證明什麼？</summary>
+      <p class="note">能證明 QR 裡的用途、日期、追蹤碼沒被改過，而且是同一把金鑰簽的。不能證明金鑰是誰的。</p>
+      <p class="note">想一直用同一把金鑰：下載金鑰檔，下次載入。金鑰檔自己保管，不要傳給別人；網頁不會記住它。</p>
+      </details>
+    </div>
+    </details>
     <div class="row">
       <button class="btn small" id="back1" type="button">上一步</button>
       <button class="btn primary small" id="to3" type="button">下一步</button>
@@ -220,7 +302,7 @@ footer a { font-weight: 700; }
   </section>
 
   <!-- 步驟 3 -->
-  <section class="panel hidden" id="step3">
+  <section class="panel hidden flow" id="step3">
     <h2>3. 遮住用不到的資料</h2>
     <p>在照片上<b>用手指拖曳</b>，框起來的地方會塗黑。</p>
     <p class="note">對方沒要求的就遮掉，例如地址、條碼。不用遮也可以直接下一步。</p>
@@ -236,11 +318,19 @@ footer a { font-weight: 700; }
   </section>
 
   <!-- 步驟 4 -->
-  <section class="panel hidden" id="step4">
+  <section class="panel hidden flow" id="step4">
     <h2>4. 下載</h2>
+    <ul class="checklist" id="checklist" aria-label="安全檢查"></ul>
+    <p class="trace-tip" id="traceTip">記下這組追蹤碼：哪天這張照片外流，就知道是從哪裡流出去的</p>
     <div class="row"><button class="btn primary" id="downloadBtn" type="button">下載照片</button></div>
     <div class="row hidden" id="shareRow"><button class="btn" id="shareBtn" type="button">直接分享（LINE 等）</button></div>
     <p class="note ok hidden" id="doneNote">完成！傳出去之後，記得按「清除照片」。</p>
+    <div class="record">
+      <label class="field" for="recipient">傳給誰 <small>（可不填）</small></label>
+      <input type="text" id="recipient" maxlength="40" placeholder="例如：房東王先生" autocomplete="off" enterkeyhint="done">
+      <div class="row"><button class="btn small" id="recordBtn" type="button">下載發送紀錄</button></div>
+      <p class="note">紀錄檔只存在你自己的裝置，網站不留任何紀錄。</p>
+    </div>
     <details class="more">
     <summary>檔案格式</summary>
     <div class="chips" id="format" role="group" aria-label="檔案格式">
@@ -251,11 +341,11 @@ footer a { font-weight: 700; }
     <div class="row"><button class="btn small" id="back3" type="button">上一步</button></div>
   </section>
 
-  <section class="panel hidden" id="clearRow">
+  <section class="panel hidden flow" id="clearRow">
     <button class="btn danger" id="clearBtn" type="button">清除照片（用完請按）</button>
   </section>
 
-  <details id="safe">
+  <details id="safe" class="flow">
     <summary>🔒 為什麼可以放心？</summary>
     <p><b>最簡單的驗證：</b>打開網頁後開飛航模式，照樣能用，就證明照片沒有傳出去。</p>
     <ul class="tight">
@@ -269,14 +359,35 @@ footer a { font-weight: 700; }
     <h3>方法一：飛航模式（最簡單）</h3>
     <p>打開這個網頁 → 開飛航模式（Wi-Fi 也關掉）→ 照常選照片、打浮水印、下載。全部都能完成，代表根本不需要網路。</p>
     <h3>方法二：下載這個網頁，離線使用</h3>
-    <p>整個工具只有一個檔案。下載後斷網，用瀏覽器直接打開這個檔案就能用。</p>
-    <p><a class="btn small hidden" id="selfDl" download="證件照浮水印.html">下載這個工具（一個 HTML 檔）</a></p>
+    <p>整個工具只有一個檔案。用頁面下方的「下載整個工具，離線自己用」，下載後斷網，用瀏覽器直接打開這個檔案就能用。</p>
     <h3>方法三：電腦開發者工具</h3>
     <p>電腦瀏覽器按 <code>F12</code> → 選「Network／網路」分頁 → 處理照片。除了一開始載入網頁本身，不會出現任何新的連線。</p>
     <h3>方法四：看原始碼</h3>
     <p>在網頁上按右鍵「檢視網頁原始碼」，所有程式都在裡面，沒有外部程式。開頭的安全規則 <code>connect-src 'none'</code> 讓瀏覽器拒絕這個網頁的所有對外連線，就算程式想傳也傳不出去。</p>
   </details>
   </details>
+
+  <section class="panel toolbox" id="toolBox">
+    <a class="btn hidden" id="selfDl" download="證件照浮水印.html">下載整個工具，離線自己用</a>
+    <p class="note hidden" id="selfDlNote">只有一個檔案，下載後用瀏覽器打開就能用，不需要我們的網站。</p>
+    <p class="note ok hidden" id="offlineNote">你正在用離線版：這個檔案本身就是整個工具。</p>
+    <div class="row">
+      <button class="btn small hidden" id="installBtn" type="button">安裝成 App</button>
+      <button class="btn small" id="shareToolBtn" type="button">分享給朋友</button>
+    </div>
+    <p class="note ok hidden" id="shareNote" aria-live="polite"></p>
+    <div class="guide hidden" id="iosGuide">
+      <span>按</span>
+      <svg viewBox="0 0 32 32" aria-label="分享圖示" role="img"><rect x="7" y="12" width="18" height="16" rx="3" fill="none" stroke="#3ef0c0" stroke-width="2.4"/><path d="M16 3 V20 M10 9 L16 3 L22 9" fill="none" stroke="#3ef0c0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>分享 → 加入主畫面</span>
+      <svg viewBox="0 0 32 32" aria-label="加入主畫面圖示" role="img"><rect x="4" y="4" width="24" height="24" rx="6" fill="none" stroke="#3ef0c0" stroke-width="2.4"/><path d="M16 10 V22 M10 16 H22" stroke="#3ef0c0" stroke-width="2.4" stroke-linecap="round"/></svg>
+    </div>
+    <p class="note hidden" id="installTip">用瀏覽器選單的「安裝」或「加到主畫面」。電腦上也可以加入書籤，或把分頁釘選起來。</p>
+    <p class="links">
+      <a href="https://github.com/JamesShieh0510/id-watermark" target="_blank" rel="noopener noreferrer">原始碼（GitHub）</a>
+      ・<button class="linkbtn" id="verifyLink" type="button">驗證一張照片</button>
+    </p>
+  </section>
 
   <footer>
     <p>免費、不用註冊、開源（MIT 授權）</p>
@@ -315,8 +426,16 @@ footer a { font-weight: 700; }
     density: 'mid',
     color: 'red',
     format: 'jpg',
-    urls: []                      // 要釋放的 blob URL
+    urls: [],                     // 要釋放的 blob URL
+    srcId: 0,                     // 每換一張照片 +1
+    code: '',                     // 追蹤碼（不含 #）
+    codeFor: null,                // 追蹤碼綁定的「用途|日期」
+    key: null,                    // 簽章金鑰 {alg, priv, pub, raw, fp, kept}
+    keyP: null,
+    qr: null,                     // {want, mat}
+    out: null                     // 快取的輸出檔 {key, blob, name}
   };
+  var enc = function (t) { return new TextEncoder().encode(t); };
 
   // ---------- 網路狀態（讓使用者看到飛航模式生效） ----------
   function updateNet() {
@@ -342,11 +461,36 @@ footer a { font-weight: 700; }
   }
   $('date').value = todayISO();
 
-  function wmText() {
+  function purposeClean() {
     // 使用者自己打了「申請」「使用」就不要重複
-    var p = $('purpose').value.trim().replace(/^僅供/, '').replace(/(申請)?使用$|申請$/, '');
-    return '僅供' + (p || '＿＿＿') + '申請使用 ' + dateLabel();
+    return $('purpose').value.trim().replace(/^僅供/, '').replace(/(申請)?使用$|申請$/, '');
   }
+  function traceOn() { return $('optTrace').checked; }
+  function codeLabel() { return traceOn() ? '#' + state.code : '-'; }
+  function wmText() {
+    return '僅供' + (purposeClean() || '＿＿＿') + '申請使用 ' + dateLabel() + (traceOn() ? ' #' + state.code : '');
+  }
+
+  // ---------- 追蹤碼：去掉 0/O、1/I 這類容易看錯的字 ----------
+  var CODE_ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  function newCode() {
+    var b = new Uint8Array(4), s = '';
+    crypto.getRandomValues(b);
+    for (var i = 0; i < b.length; i++) s += CODE_ABC[b[i] & 31];
+    return s;
+  }
+  function freshCode() {
+    state.code = newCode();
+    state.qr = null;
+    if (state.key && !state.key.kept) state.key = null;   // 預設每張都換新金鑰
+  }
+  // 用途或日期改了就換一組新碼：不同對象拿到的照片碼不同
+  function bindCode() {
+    var k = purposeClean() + '|' + dateLabel();
+    if (state.codeFor !== null && state.codeFor !== k) freshCode();
+    state.codeFor = k;
+  }
+  state.code = newCode();
 
   // ---------- 步驟切換 ----------
   function show(id, yes) { $(id).classList.toggle('hidden', !yes); }
@@ -370,7 +514,7 @@ footer a { font-weight: 700; }
       lis[i].className = s === n ? 'now' : (s < n ? 'done' : '');
       if (s === n) lis[i].setAttribute('aria-current', 'step'); else lis[i].removeAttribute('aria-current');
     }
-    if (n === 4) { show('doneNote', false); }
+    if (n === 4) { show('doneNote', false); buildChecklist(); }
     render();
     if (loaded) $('steps').scrollIntoView({ block: 'start' });
     else window.scrollTo(0, 0);
@@ -425,6 +569,9 @@ footer a { font-weight: 700; }
   function setSource(src) {
     wipeCanvas(state.source);
     state.source = src;
+    state.srcId++;
+    freshCode();
+    state.codeFor = null;
     state.masks = [];
     state.draft = null;
     canvas.width = src.width;
@@ -478,6 +625,42 @@ footer a { font-weight: 700; }
     c.restore();
   }
 
+  // 防翻拍細紋：很淡的交錯波浪線，翻拍、重印時容易糊掉或出現摩爾紋
+  function drawFineLines(c, w, h) {
+    var s = Math.min(w, h), gap = s / 30, amp = gap * 1.4, len = s / 6, step = Math.max(2, s / 300);
+    c.save();
+    c.globalAlpha = 0.12;
+    c.strokeStyle = COLORS[state.color].fill;
+    c.lineWidth = Math.max(1, s / 900);
+    for (var f = 0; f < 2; f++) {
+      for (var k = -2; k * gap < h + amp * 2; k++) {
+        var ph = f * Math.PI + k * 0.4;
+        c.beginPath();
+        for (var x = 0; x <= w + step; x += step) {
+          var y = k * gap + amp * Math.sin(x / len * 2 * Math.PI + ph);
+          if (x === 0) c.moveTo(x, y); else c.lineTo(x, y);
+        }
+        c.stroke();
+      }
+    }
+    c.restore();
+  }
+
+  // QR 放右下角，白底不透明，模組大小跟著照片大小走
+  function drawQR(c, w, h, q) {
+    var s = Math.min(w, h), mod = Math.max(3, Math.round(s / 250)), quiet = 3;
+    var total = (q.size + quiet * 2) * mod, margin = Math.round(s * 0.02);
+    var x0 = w - total - margin, y0 = h - total - margin;
+    c.save();
+    c.globalAlpha = 1;
+    c.fillStyle = '#ffffff';
+    c.fillRect(x0, y0, total, total);
+    c.fillStyle = '#000000';
+    for (var y = 0; y < q.size; y++) for (var x = 0; x < q.size; x++)
+      if (q.mod[y][x]) c.fillRect(x0 + (x + quiet) * mod, y0 + (y + quiet) * mod, mod, mod);
+    c.restore();
+  }
+
   function drawMasks(c, list) {
     c.save();
     c.globalAlpha = 1;
@@ -495,14 +678,17 @@ footer a { font-weight: 700; }
     c.fillStyle = '#ffffff';
     c.fillRect(0, 0, w, h);
     c.drawImage(state.source, 0, 0, w, h);
+    if ($('optLines').checked) drawFineLines(c, w, h);
     drawMasks(c, state.masks);
     drawWatermark(c, w, h);
+    if (sigReady()) drawQR(c, w, h, state.qr.mat);
   }
 
   function render() {
     $('wmPreview').textContent = wmText();
     $('opacityVal').textContent = $('opacity').value + '%';
     if (!state.source) return;
+    if ($('optSig').checked && !sigReady()) ensureSig().catch(sigFail);
     compose(ctx, canvas.width, canvas.height);
     if (state.draft) {
       var m = normRect(state.draft);
@@ -537,6 +723,16 @@ footer a { font-weight: 700; }
       render();
     });
   }
+  ['optTrace', 'optLines', 'optSig'].forEach(function (id) {
+    $(id).addEventListener('change', function () {
+      show('sigBox', $('optSig').checked);
+      if ($('optSig').checked) detectAlg();
+      updateSigUI();
+      render();
+      if (state.step === 4) buildChecklist();
+    });
+  });
+
   chipGroup('density', 'density');
   chipGroup('color', 'color');
   chipGroup('format', 'format');
@@ -590,6 +786,7 @@ footer a { font-weight: 700; }
       $('purpose').focus();
       return;
     }
+    bindCode();
     goStep(3);
   });
   $('back2').addEventListener('click', function () { goStep(2); });
@@ -611,26 +808,112 @@ footer a { font-weight: 700; }
       }, type, 0.92);
     });
   }
+  function safeName(t) { return t.replace(/[\\/:*?"<>|\s]+/g, ''); }
   function fileName() {
-    var p = $('purpose').value.trim().replace(/[\\/:*?"<>|\s]+/g, '');
-    return '證件_' + (p ? p + '_' : '') + dateLabel().replace(/\//g, '') + (state.format === 'png' ? '.png' : '.jpg');
+    var p = safeName($('purpose').value.trim());
+    return '證件_' + (p ? p + '_' : '') + dateLabel().replace(/\//g, '') + (traceOn() ? '_' + state.code : '') +
+      (state.format === 'png' ? '.png' : '.jpg');
+  }
+  function outKey() {
+    return [state.srcId, wmText(), $('opacity').value, state.density, state.color, state.format,
+      JSON.stringify(state.masks), $('optLines').checked, $('optSig').checked ? sigWant() : ''].join('|');
+  }
+  function getOutput() {
+    return ($('optSig').checked ? ensureSig() : Promise.resolve()).then(function () {
+      var k = outKey();
+      if (state.out && state.out.key === k) return state.out;
+      return exportBlob().then(function (b) { state.out = { key: k, blob: b, name: fileName() }; return state.out; });
+    });
+  }
+  function saveBlob(blob, name) {
+    var url = URL.createObjectURL(blob);
+    state.urls.push(url);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { revoke(url); }, 60000);
   }
 
   $('downloadBtn').addEventListener('click', function () {
     if (!state.source) return;
-    exportBlob().then(function (blob) {
-      var url = URL.createObjectURL(blob);
-      state.urls.push(url);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = fileName();
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { revoke(url); }, 60000);
+    getOutput().then(function (o) {
+      saveBlob(o.blob, o.name);
       show('doneNote', true);
-    });
+    }).catch(sigFail);
   });
+
+  // ---------- 發送紀錄（只產生本機檔案，網頁不留） ----------
+  function hex(buf) {
+    var b = new Uint8Array(buf), s = '';
+    for (var i = 0; i < b.length; i++) s += (b[i] < 16 ? '0' : '') + b[i].toString(16);
+    return s;
+  }
+  function nowText() {
+    var d = new Date();
+    return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  $('recordBtn').addEventListener('click', function () {
+    if (!state.source) return;
+    var o;
+    getOutput().then(function (out) {
+      o = out;
+      return o.blob.arrayBuffer();
+    }).then(function (buf) {
+      return crypto.subtle.digest('SHA-256', buf);
+    }).then(function (h) {
+      var who = $('recipient').value.trim();
+      var lines = [
+        '證件照發送紀錄',
+        '================',
+        '追蹤碼：' + (traceOn() ? '#' + state.code : '（未使用）'),
+        '用途：' + purposeClean(),
+        '日期：' + dateLabel(),
+        '傳給：' + (who || '（未填）'),
+        '浮水印：' + wmText(),
+        '照片檔名：' + o.name,
+        '照片 SHA-256：' + hex(h),
+        '數位簽章：' + ($('optSig').checked && state.key ? state.key.alg + '，公鑰指紋 ' + state.key.fp : '（未使用）'),
+        '建立時間：' + nowText(),
+        '',
+        '哪天看到這張照片外流，比對上面的追蹤碼，就知道是從哪裡流出去的。',
+        'SHA-256 可以確認某個檔案是不是當初傳出去的那一份（檔案被重新壓縮過就會不同）。',
+        '這個紀錄檔只存在你自己的裝置，網站沒有留任何紀錄。'
+      ];
+      var name = '發送紀錄_' + (safeName(purposeClean()) || '證件') + '_' + dateLabel().replace(/\//g, '') +
+        (traceOn() ? '_' + state.code : '') + '.txt';
+      saveBlob(new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/plain;charset=utf-8' }), name);
+    }).catch(sigFail);
+  });
+
+  // ---------- 完成畫面的安全檢查清單 ----------
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function buildChecklist() {
+    var ul = $('checklist');
+    while (ul.firstChild) ul.removeChild(ul.firstChild);
+    ul.appendChild(el('li', 'ttl', '安全檢查'));
+    function item(ok, label, value, cls) {
+      var li = el('li');
+      li.appendChild(el('span', 'ck' + (ok ? '' : ' off'), ok ? '✓' : '–'));
+      li.appendChild(el('span', null, label));
+      li.appendChild(el('span', 'v' + (ok ? '' : ' off') + (cls ? ' ' + cls : ''), value));
+      ul.appendChild(li);
+    }
+    var n = state.masks.length;
+    item(true, 'GPS／拍攝資訊', '已去除');
+    item(true, '浮水印', '已加上');
+    item(n > 0, '遮住資料', n > 0 ? '已遮 ' + n + ' 處' : '沒有遮');
+    item(traceOn(), '追蹤碼', traceOn() ? '#' + state.code : '已關閉', traceOn() ? 'code' : '');
+    if ($('optSig').checked) item(true, '數位簽章', state.key ? state.key.alg : '產生中…');
+    show('traceTip', traceOn());
+  }
 
   var canShareFiles = false;
   try {
@@ -640,8 +923,8 @@ footer a { font-weight: 700; }
   show('shareRow', canShareFiles);
   $('shareBtn').addEventListener('click', function () {
     if (!state.source) return;
-    exportBlob().then(function (blob) {
-      var f = new File([blob], fileName(), { type: blob.type });
+    getOutput().then(function (o) {
+      var f = new File([o.blob], o.name, { type: o.blob.type });
       return navigator.share({ files: [f] });
     }).then(function () { show('doneNote', true); })
       .catch(function () { /* 使用者取消分享 */ });
@@ -664,6 +947,11 @@ footer a { font-weight: 700; }
     state.source = null;
     state.masks = [];
     state.draft = null;
+    state.out = null;
+    state.qr = null;
+    state.key = null;             // 清除也丟掉金鑰（包含載入的）
+    $('recipient').value = '';
+    updateSigUI();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     canvas.width = 0; canvas.height = 0;
     $('file').value = '';
@@ -671,11 +959,654 @@ footer a { font-weight: 700; }
     goStep(1);
   });
 
-  // ---------- 下載本工具（離線使用） ----------
-  if (location.protocol === 'https:' || location.protocol === 'http:') {
+  // ---------- 下載本工具（離線使用）、安裝、分享 ----------
+  var onWeb = location.protocol === 'https:' || location.protocol === 'http:';
+  var SRC_URL = 'https://github.com/JamesShieh0510/id-watermark';
+  if (onWeb) {
     $('selfDl').href = location.pathname;
     show('selfDl', true);
+    show('selfDlNote', true);
+  } else {
+    show('offlineNote', true);
   }
+
+  var installEvt = null;
+  var standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  show('installBtn', onWeb && !standalone);
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    installEvt = e;
+    show('installBtn', !standalone);
+  });
+  window.addEventListener('appinstalled', function () { installEvt = null; show('installBtn', false); });
+  $('installBtn').addEventListener('click', function () {
+    if (installEvt) {
+      var e = installEvt;
+      e.prompt();
+      if (e.userChoice) e.userChoice.then(function (r) { if (r.outcome === 'accepted') show('installBtn', false); });
+      installEvt = null;
+      show('installTip', false);
+      return;
+    }
+    if (isIOS) { show('iosGuide', $('iosGuide').classList.contains('hidden')); return; }
+    show('installTip', $('installTip').classList.contains('hidden'));
+  });
+
+  // 只分享網址，絕對不分享照片
+  function toolUrl() { return onWeb ? location.origin + location.pathname : SRC_URL; }
+  function shareNote(t) { $('shareNote').textContent = t; show('shareNote', !!t); }
+  $('shareToolBtn').addEventListener('click', function () {
+    var url = toolUrl();
+    var data = { title: '證件照浮水印', text: '免費的證件照浮水印工具，照片不會上傳：', url: url };
+    if (navigator.share && (!navigator.canShare || navigator.canShare(data))) {
+      navigator.share(data).catch(function () { /* 使用者取消 */ });
+      return;
+    }
+    var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject();
+    p.then(function () { shareNote('已複製網址'); }, function () { shareNote('網址：' + url); });
+  });
+
+  // QR-BEGIN
+  // ---------- QR code（自己寫的編碼／解碼，不用第三方程式） ----------
+  // 編碼流程參考 Project Nayuki「QR Code generator library」(MIT)，重寫精簡版；
+  // 解碼器只處理沒有透視變形的 QR（原檔、截圖、縮放、重新壓縮都可以，翻拍不行）。
+  var QR = (function () {
+    var EXP = new Uint8Array(512), LOG = new Uint8Array(256);
+    (function () { var x = 1; for (var i = 0; i < 255; i++) { EXP[i] = x; LOG[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; } for (i = 255; i < 512; i++) EXP[i] = EXP[i - 255]; })();
+    function mul(a, b) { return (a && b) ? EXP[LOG[a] + LOG[b]] : 0; }
+    function div(a, b) { return a ? EXP[LOG[a] + 255 - LOG[b]] : 0; }
+
+    // 只用 M 級（約 15% 容錯）
+    var ECC = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28];
+    var BLK = [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49];
+    var FMT_M = 0;
+
+    function rawModules(v) {
+      var r = (16 * v + 128) * v + 64;
+      if (v >= 2) { var n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; }
+      return r;
+    }
+    function dataCodewords(v) { return Math.floor(rawModules(v) / 8) - ECC[v] * BLK[v]; }
+    function alignPos(v) {
+      if (v === 1) return [];
+      var n = Math.floor(v / 7) + 2, size = v * 4 + 17;
+      var step = (v === 32) ? 26 : Math.ceil((v * 4 + 4) / (n * 2 - 2)) * 2;
+      var res = [6];
+      for (var p = size - 7; res.length < n; p -= step) res.splice(1, 0, p);
+      return res;
+    }
+    function formatBits(mask) {
+      var data = FMT_M << 3 | mask, rem = data;
+      for (var i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      return (data << 10 | rem) ^ 0x5412;
+    }
+    function versionBits(v) {
+      var rem = v;
+      for (var i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+      return v << 12 | rem;
+    }
+    function maskBit(m, x, y) {
+      switch (m) {
+        case 0: return (x + y) % 2 === 0;
+        case 1: return y % 2 === 0;
+        case 2: return x % 3 === 0;
+        case 3: return (x + y) % 3 === 0;
+        case 4: return (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0;
+        case 5: return x * y % 2 + x * y % 3 === 0;
+        case 6: return (x * y % 2 + x * y % 3) % 2 === 0;
+        default: return ((x + y) % 2 + x * y % 3) % 2 === 0;
+      }
+    }
+
+    // 功能區（定位、時序、對齊、格式、版本）。fn[y][x] = true 表示不放資料
+    function layout(v) {
+      var size = v * 4 + 17, mod = [], fn = [], y, x, i, j;
+      for (y = 0; y < size; y++) { mod.push(new Array(size).fill(false)); fn.push(new Array(size).fill(false)); }
+      function set(x, y, d) { mod[y][x] = d; fn[y][x] = true; }
+      for (i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+      [[3, 3], [size - 4, 3], [3, size - 4]].forEach(function (c) {
+        for (var dy = -4; dy <= 4; dy++) for (var dx = -4; dx <= 4; dx++) {
+          var xx = c[0] + dx, yy = c[1] + dy, d = Math.max(Math.abs(dx), Math.abs(dy));
+          if (xx >= 0 && xx < size && yy >= 0 && yy < size) set(xx, yy, d !== 2 && d !== 4);
+        }
+      });
+      var ap = alignPos(v), n = ap.length;
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) {
+        if ((i === 0 && j === 0) || (i === 0 && j === n - 1) || (i === n - 1 && j === 0)) continue;
+        for (var dy2 = -2; dy2 <= 2; dy2++) for (var dx2 = -2; dx2 <= 2; dx2++)
+          set(ap[i] + dx2, ap[j] + dy2, Math.max(Math.abs(dx2), Math.abs(dy2)) !== 1);
+      }
+      // 格式區先佔位
+      for (i = 0; i < 9; i++) { set(8, i, false); set(i, 8, false); }
+      for (i = 0; i < 8; i++) { set(size - 1 - i, 8, false); set(8, size - 1 - i, false); }
+      set(8, size - 8, true);
+      if (v >= 7) {
+        var vb = versionBits(v);
+        for (i = 0; i < 18; i++) {
+          var bit = ((vb >>> i) & 1) === 1, a = size - 11 + i % 3, b = Math.floor(i / 3);
+          set(a, b, bit); set(b, a, bit);
+        }
+      }
+      return { size: size, mod: mod, fn: fn };
+    }
+    function drawFormat(L, mask) {
+      var bits = formatBits(mask), size = L.size, i;
+      function g(i) { return ((bits >>> i) & 1) === 1; }
+      for (i = 0; i <= 5; i++) L.mod[i][8] = g(i);
+      L.mod[7][8] = g(6); L.mod[8][8] = g(7); L.mod[8][7] = g(8);
+      for (i = 9; i < 15; i++) L.mod[8][14 - i] = g(i);
+      for (i = 0; i < 8; i++) L.mod[8][size - 1 - i] = g(i);
+      for (i = 8; i < 15; i++) L.mod[size - 15 + i][8] = g(i);
+      L.mod[size - 8][8] = true;
+    }
+    // 資料模組的走訪順序（右下開始、兩欄一組之字形）
+    function dataOrder(L) {
+      var out = [], size = L.size;
+      for (var right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        for (var vert = 0; vert < size; vert++) for (var j = 0; j < 2; j++) {
+          var x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - vert : vert;
+          if (!L.fn[y][x]) out.push(y * size + x);
+        }
+      }
+      return out;
+    }
+    function rsDivisor(deg) {
+      var r = new Array(deg).fill(0); r[deg - 1] = 1; var root = 1;
+      for (var i = 0; i < deg; i++) {
+        for (var j = 0; j < deg; j++) { r[j] = mul(r[j], root); if (j + 1 < deg) r[j] ^= r[j + 1]; }
+        root = mul(root, 2);
+      }
+      return r;
+    }
+    function rsRemainder(data, div) {
+      var r = new Array(div.length).fill(0);
+      data.forEach(function (b) {
+        var f = b ^ r.shift(); r.push(0);
+        for (var i = 0; i < div.length; i++) r[i] ^= mul(div[i], f);
+      });
+      return r;
+    }
+    // 分塊資訊：回傳每塊 [資料長度]
+    function blockSizes(v) {
+      var nb = BLK[v], raw = Math.floor(rawModules(v) / 8), shortLen = Math.floor(raw / nb), nShort = nb - raw % nb, out = [];
+      for (var i = 0; i < nb; i++) out.push(shortLen - ECC[v] + (i < nShort ? 0 : 1));
+      return out;
+    }
+    function penalty(L) {
+      var s = L.size, m = L.mod, p = 0, x, y, run, dark = 0;
+      for (y = 0; y < s; y++) {
+        run = 1;
+        for (x = 1; x < s; x++) { if (m[y][x] === m[y][x - 1]) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; }
+      }
+      for (x = 0; x < s; x++) {
+        run = 1;
+        for (y = 1; y < s; y++) { if (m[y][x] === m[y - 1][x]) { run++; if (run === 5) p += 3; else if (run > 5) p++; } else run = 1; }
+      }
+      for (y = 0; y < s - 1; y++) for (x = 0; x < s - 1; x++) {
+        var c = m[y][x]; if (c === m[y][x + 1] && c === m[y + 1][x] && c === m[y + 1][x + 1]) p += 3;
+      }
+      for (y = 0; y < s; y++) for (x = 0; x < s; x++) if (m[y][x]) dark++;
+      return p + Math.floor(Math.abs(dark * 20 - s * s * 10) / (s * s)) * 10;
+    }
+
+    function encode(bytes) {
+      var v, cap;
+      for (v = 1; v <= 40; v++) {
+        cap = dataCodewords(v) * 8;
+        if (4 + (v < 10 ? 8 : 16) + bytes.length * 8 <= cap) break;
+      }
+      if (v > 40) throw new Error('too long');
+      var bits = [];
+      function put(val, n) { for (var i = n - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+      put(4, 4); put(bytes.length, v < 10 ? 8 : 16);
+      for (var i = 0; i < bytes.length; i++) put(bytes[i], 8);
+      put(0, Math.min(4, cap - bits.length));
+      put(0, (8 - bits.length % 8) % 8);
+      var data = [];
+      for (i = 0; i < bits.length; i += 8) { var b = 0; for (var k = 0; k < 8; k++) b = b << 1 | bits[i + k]; data.push(b); }
+      for (var pad = 0xec; data.length < cap / 8; pad ^= 0xec ^ 0x11) data.push(pad);
+      // 分塊＋糾錯碼，再交錯
+      var sizes = blockSizes(v), div = rsDivisor(ECC[v]), blocks = [], eccs = [], pos = 0;
+      sizes.forEach(function (n) { var d = data.slice(pos, pos + n); pos += n; blocks.push(d); eccs.push(rsRemainder(d, div)); });
+      var all = [], maxLen = sizes[sizes.length - 1];
+      for (i = 0; i < maxLen; i++) blocks.forEach(function (bl) { if (i < bl.length) all.push(bl[i]); });
+      for (i = 0; i < ECC[v]; i++) eccs.forEach(function (e) { all.push(e[i]); });
+      var L = layout(v), order = dataOrder(L), size = L.size;
+      order.forEach(function (idx, n) {
+        L.mod[Math.floor(idx / size)][idx % size] = n < all.length * 8 && ((all[n >> 3] >>> (7 - (n & 7))) & 1) === 1;
+      });
+      var best = null, bestP = Infinity, base = L.mod.map(function (r) { return r.slice(); });
+      for (var mk = 0; mk < 8; mk++) {
+        L.mod = base.map(function (r) { return r.slice(); });
+        order.forEach(function (idx) { var y = Math.floor(idx / size), x = idx % size; if (maskBit(mk, x, y)) L.mod[y][x] = !L.mod[y][x]; });
+        drawFormat(L, mk);
+        var pp = penalty(L);
+        if (pp < bestP) { bestP = pp; best = L.mod; }
+      }
+      return { size: size, version: v, mod: best };
+    }
+
+    // ---------- Reed-Solomon 解碼（Berlekamp-Massey + Chien + Forney） ----------
+    function rsCorrect(cw, nsym) {
+      var n = cw.length, synd = [], i, j, bad = false;
+      for (i = 0; i < nsym; i++) {
+        var s = 0; for (j = 0; j < n; j++) s = mul(s, EXP[i]) ^ cw[j];
+        synd.push(s); if (s) bad = true;
+      }
+      if (!bad) return true;
+      // BM：Λ 以低次在前
+      var C = [1], B = [1], Lr = 0, m = 1, b = 1;
+      for (i = 0; i < nsym; i++) {
+        var d = synd[i];
+        for (j = 1; j <= Lr; j++) d ^= mul(C[j] || 0, synd[i - j]);
+        if (d === 0) { m++; continue; }
+        var T = C.slice(), coef = div(d, b);
+        for (j = 0; j < B.length; j++) { while (C.length <= j + m) C.push(0); C[j + m] ^= mul(coef, B[j]); }
+        if (2 * Lr <= i) { Lr = i + 1 - Lr; B = T; b = d; m = 1; } else m++;
+      }
+      while (C.length > Lr + 1) C.pop();
+      if (Lr * 2 > nsym) return false;
+      // Ω = S·Λ mod x^nsym
+      var om = new Array(nsym).fill(0);
+      for (i = 0; i < nsym; i++) for (j = 0; j <= Lr && j <= i; j++) om[i] ^= mul(C[j] || 0, synd[i - j]);
+      var found = 0;
+      for (var k = 0; k < n; k++) {
+        var p = n - 1 - k, xinv = EXP[(255 - p) % 255], val = 0, xp = 1;
+        for (j = 0; j < C.length; j++) { val ^= mul(C[j], xp); xp = mul(xp, xinv); }
+        if (val !== 0) continue;
+        var o = 0; xp = 1;
+        for (j = 0; j < nsym; j++) { o ^= mul(om[j], xp); xp = mul(xp, xinv); }
+        var dv = 0; xp = 1;          // Λ'(x)：只留奇數次項
+        for (j = 1; j < C.length; j += 2) { dv ^= mul(C[j], xp); xp = mul(xp, mul(xinv, xinv)); }
+        if (!dv) return false;
+        cw[k] ^= mul(EXP[p % 255], div(o, dv));
+        found++;
+      }
+      if (found !== Lr) return false;
+      for (i = 0; i < nsym; i++) { s = 0; for (j = 0; j < n; j++) s = mul(s, EXP[i]) ^ cw[j]; if (s) return false; }
+      return true;
+    }
+
+    // 從模組矩陣讀出位元組；失敗回傳 null
+    function decodeMatrix(get, size) {
+      var v = (size - 17) / 4;
+      if (v < 1 || v > 40 || v % 1) return null;
+      // 格式資訊：兩份都讀，取漢明距離最近的
+      var f1 = 0, f2 = 0, i;
+      var p1 = [[8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8], [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]];
+      for (i = 0; i < 15; i++) { if (get(p1[i][0], p1[i][1])) f1 |= 1 << i; }
+      for (i = 0; i < 8; i++) if (get(size - 1 - i, 8)) f2 |= 1 << i;
+      for (i = 8; i < 15; i++) if (get(8, size - 15 + i)) f2 |= 1 << i;
+      var mask = -1, bestD = 99;
+      for (var mk = 0; mk < 8; mk++) {
+        var fb = formatBits(mk);
+        [f1, f2].forEach(function (f) { var x = f ^ fb, c = 0; while (x) { c += x & 1; x >>>= 1; } if (c < bestD) { bestD = c; mask = mk; } });
+      }
+      if (bestD > 3) return null;
+      var L = layout(v), order = dataOrder(L), raw = Math.floor(rawModules(v) / 8), cw = new Array(raw).fill(0);
+      for (i = 0; i < raw * 8; i++) {
+        var idx = order[i], y = Math.floor(idx / size), x = idx % size;
+        var bit = get(x, y) !== maskBit(mask, x, y);
+        if (bit) cw[i >> 3] |= 1 << (7 - (i & 7));
+      }
+      // 解交錯
+      var sizes = blockSizes(v), nb = sizes.length, ecc = ECC[v], blocks = sizes.map(function () { return []; }), pos = 0, j;
+      var maxLen = sizes[nb - 1];
+      for (i = 0; i < maxLen; i++) for (j = 0; j < nb; j++) if (i < sizes[j]) blocks[j].push(cw[pos++]);
+      for (i = 0; i < ecc; i++) for (j = 0; j < nb; j++) blocks[j].push(cw[pos++]);
+      var data = [];
+      for (j = 0; j < nb; j++) {
+        if (!rsCorrect(blocks[j], ecc)) return null;
+        data = data.concat(blocks[j].slice(0, sizes[j]));
+      }
+      // 只解位元組模式（本工具產生的都是）
+      var bp = 0;
+      function read(n) { var r = 0; for (var k = 0; k < n; k++, bp++) r = r << 1 | ((data[bp >> 3] >>> (7 - (bp & 7))) & 1); return r; }
+      var out = [];
+      while (bp + 4 <= data.length * 8) {
+        var mode = read(4);
+        if (mode === 0) break;
+        if (mode !== 4) return null;
+        var cnt = read(v < 10 ? 8 : 16);
+        if (bp + cnt * 8 > data.length * 8) return null;
+        for (i = 0; i < cnt; i++) out.push(read(8));
+      }
+      return new Uint8Array(out);
+    }
+
+    // ---------- 在圖片裡找 QR ----------
+    // gray: Uint8Array 亮度，w,h：尺寸
+    function findFinders(gray, w, h, thr) {
+      var cands = [];
+      function dark(x, y) { return gray[y * w + x] < thr; }
+      function ratioOK(c) {
+        var t = c[0] + c[1] + c[2] + c[3] + c[4]; if (t < 7) return 0;
+        var u = t / 7, tol = u * 0.7;
+        return (Math.abs(c[0] - u) < tol && Math.abs(c[1] - u) < tol && Math.abs(c[2] - 3 * u) < 3 * tol &&
+          Math.abs(c[3] - u) < tol && Math.abs(c[4] - u) < tol) ? u : 0;
+      }
+      // 沿直線量五段長度，回傳中央黑塊中心（相對 (cx,cy) 左上角的連續座標位移）
+      function cross(cx, cy, dx, dy) {
+        var c = [0, 0, 0, 0, 0], x = cx, y = cy;
+        function inb() { return x >= 0 && y >= 0 && x < w && y < h; }
+        while (inb() && dark(x, y)) { c[2]++; x -= dx; y -= dy; }
+        var nBack = c[2];
+        while (inb() && !dark(x, y)) { c[1]++; x -= dx; y -= dy; }
+        while (inb() && dark(x, y)) { c[0]++; x -= dx; y -= dy; }
+        x = cx + dx; y = cy + dy;
+        while (inb() && dark(x, y)) { c[2]++; x += dx; y += dy; }
+        while (inb() && !dark(x, y)) { c[3]++; x += dx; y += dy; }
+        while (inb() && dark(x, y)) { c[4]++; x += dx; y += dy; }
+        var u = ratioOK(c); if (!u) return null;
+        return { off: 1 - nBack + c[2] / 2, u: u };
+      }
+      function found(c, x, y) {
+        var u = ratioOK(c); if (!u) return;
+        var cx = Math.floor(x - c[4] - c[3] - c[2] / 2);
+        var v1 = cross(cx, y, 0, 1); if (!v1) return;
+        var fy = y + v1.off, cy = Math.floor(fy);
+        var h1 = cross(cx, cy, 1, 0); if (!h1) return;
+        var fx = cx + h1.off, fu = (u + v1.u + h1.u) / 3;
+        for (var k = 0; k < cands.length; k++) {
+          var q = cands[k];
+          if (Math.abs(q.x - fx) < q.u * 2 && Math.abs(q.y - fy) < q.u * 2) {
+            q.x = (q.x * q.n + fx) / (q.n + 1); q.y = (q.y * q.n + fy) / (q.n + 1); q.u = (q.u * q.n + fu) / (q.n + 1); q.n++; return;
+          }
+        }
+        cands.push({ x: fx, y: fy, u: fu, n: 1 });
+      }
+      for (var y = 0; y < h; y++) {
+        var c = [0, 0, 0, 0, 0], st = 0;
+        for (var x = 0; x < w; x++) {
+          if (dark(x, y)) { if (st & 1) st++; c[st]++; }
+          else if (st & 1) c[st]++;
+          else if (st === 4) { found(c, x, y); c = [c[2], c[3], c[4], 1, 0]; st = 3; }
+          else { st++; c[st]++; }
+        }
+      }
+      return cands.filter(function (q) { return q.n >= 2; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 12);
+    }
+
+    function decodeImage(gray, w, h) {
+      var thrs = [128, 100, 160];
+      for (var t = 0; t < thrs.length; t++) {
+        var r = tryThr(gray, w, h, thrs[t]);
+        if (r) return r;
+      }
+      return null;
+    }
+    function tryThr(gray, w, h, thr) {
+      var F = findFinders(gray, w, h, thr), i, j, k;
+      for (i = 0; i < F.length; i++) for (j = i + 1; j < F.length; j++) for (k = j + 1; k < F.length; k++) {
+        var r = tryTriple([F[i], F[j], F[k]], gray, w, h);
+        if (r) return r;
+      }
+      return null;
+    }
+    function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+    function tryTriple(P, gray, w, h) {
+      var us = P.map(function (p) { return p.u; }), umax = Math.max.apply(null, us), umin = Math.min.apply(null, us);
+      if (umax > umin * 1.5) return null;
+      var d01 = dist(P[0], P[1]), d02 = dist(P[0], P[2]), d12 = dist(P[1], P[2]), tl, a, b;
+      if (d12 >= d01 && d12 >= d02) { tl = P[0]; a = P[1]; b = P[2]; }
+      else if (d02 >= d01) { tl = P[1]; a = P[0]; b = P[2]; }
+      else { tl = P[2]; a = P[0]; b = P[1]; }
+      var la = dist(tl, a), lb = dist(tl, b);
+      if (Math.abs(la - lb) > Math.max(la, lb) * 0.15) return null;
+      // 右手系：TR 在 x 方向、BL 在 y 方向
+      var crs = (a.x - tl.x) * (b.y - tl.y) - (a.y - tl.y) * (b.x - tl.x);
+      var tr = crs > 0 ? a : b, bl = crs > 0 ? b : a;
+      var u = (tl.u + tr.u + bl.u) / 3;
+      var est = ((la + lb) / 2) / u + 7;
+      var base = Math.round((est - 17) / 4) * 4 + 17, tries = [base, base + 4, base - 4];
+      for (var t = 0; t < tries.length; t++) {
+        var size = tries[t];
+        if (size < 21 || size > 177) continue;
+        var n = size - 7;
+        var ux = { x: (tr.x - tl.x) / n, y: (tr.y - tl.y) / n }, uy = { x: (bl.x - tl.x) / n, y: (bl.y - tl.y) / n };
+        // 用定位框中心（黑）和白圈的平均當門檻
+        var lo = sample(tl.x, tl.y), hi = sample(tl.x - 2 * ux.x, tl.y - 2 * ux.y);
+        if (hi - lo < 40) continue;
+        var mid = (lo + hi) / 2;
+        var get = function (mx, my) {
+          var px = tl.x + (mx - 3) * ux.x + (my - 3) * uy.x, py = tl.y + (mx - 3) * ux.y + (my - 3) * uy.y;
+          return sample(px, py) < mid;
+        };
+        var out = decodeMatrix(get, size);
+        if (out) return out;
+      }
+      return null;
+      function sample(x, y) {   // 雙線性取樣
+        x -= 0.5; y -= 0.5;
+        var x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
+        if (x0 < 0 || y0 < 0 || x0 + 1 >= w || y0 + 1 >= h) return 255;
+        var i = y0 * w + x0;
+        return (gray[i] * (1 - fx) + gray[i + 1] * fx) * (1 - fy) + (gray[i + w] * (1 - fx) + gray[i + w + 1] * fx) * fy;
+      }
+    }
+    return { encode: encode, decodeImage: decodeImage, decodeMatrix: decodeMatrix };
+  })();
+  // QR-END
+
+  // ---------- 數位簽章（WebCrypto，金鑰不存在瀏覽器裡） ----------
+  var ALG = null;
+  function detectAlg() {
+    if (!ALG) {
+      ALG = crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])
+        .then(function () { return 'Ed25519'; }, function () { return 'P-256'; })
+        .then(function (a) { show('sigAlgNote', a !== 'Ed25519'); return a; });
+    }
+    return ALG;
+  }
+  function keyParams(a) { return a === 'Ed25519' ? { name: 'Ed25519' } : { name: 'ECDSA', namedCurve: 'P-256' }; }
+  function signParams(a) { return a === 'Ed25519' ? { name: 'Ed25519' } : { name: 'ECDSA', hash: 'SHA-256' }; }
+  function algTag(a) { return a === 'Ed25519' ? 'ed25519' : 'p256'; }
+  function b64u(buf) {
+    var b = new Uint8Array(buf), s = '';
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function unb64u(t) {
+    t = t.replace(/-/g, '+').replace(/_/g, '/');
+    while (t.length % 4) t += '=';
+    var bin = atob(t), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  // 公鑰指紋：SHA-256 前 8 bytes，四碼一組
+  function fingerprint(raw) {
+    return crypto.subtle.digest('SHA-256', raw).then(function (h) {
+      return hex(h).slice(0, 16).toUpperCase().match(/.{4}/g).join('-');
+    });
+  }
+  function wrapKey(alg, priv, pub, kept) {
+    return crypto.subtle.exportKey('raw', pub).then(function (raw) {
+      return fingerprint(raw).then(function (fp) {
+        return { alg: alg, priv: priv, pub: pub, raw: new Uint8Array(raw), fp: fp, kept: kept };
+      });
+    });
+  }
+  function getKey() {
+    if (state.key) return Promise.resolve(state.key);
+    if (!state.keyP) {
+      state.keyP = detectAlg().then(function (a) {
+        return crypto.subtle.generateKey(keyParams(a), true, ['sign', 'verify']).then(function (kp) {
+          return wrapKey(a, kp.privateKey, kp.publicKey, false);
+        });
+      }).then(function (k) { state.keyP = null; if (!state.key) state.key = k; updateSigUI(); return state.key; },
+        function (e) { state.keyP = null; throw e; });
+    }
+    return state.keyP;
+  }
+  function sigWant() {
+    return [purposeClean(), dateLabel(), codeLabel(), state.key ? state.key.fp : ''].join('|');
+  }
+  function sigReady() { return $('optSig').checked && !!state.qr && !!state.key && state.qr.want === sigWant(); }
+  var sigBusy = null;
+  function ensureSig() {
+    if (sigReady()) return Promise.resolve();
+    if (sigBusy) return sigBusy.then(ensureSig);
+    sigBusy = getKey().then(function (k) {
+      var lines = ['IDWM1 ' + algTag(k.alg), purposeClean(), dateLabel(), codeLabel(), k.fp];
+      var msg = lines.join('\n'), want = sigWant();
+      return crypto.subtle.sign(signParams(k.alg), k.priv, enc(msg)).then(function (sig) {
+        var text = msg + '\n' + b64u(sig) + '\n' + b64u(k.raw);
+        state.qr = { want: want, mat: QR.encode(enc(text)) };
+      });
+    });
+    var p = sigBusy;
+    sigBusy = sigBusy.then(function () { sigBusy = null; render(); if (state.step === 4) buildChecklist(); },
+      function (e) { sigBusy = null; throw e; });
+    return sigBusy.then(function () { return p; });
+  }
+  function sigFail(e) {
+    if (!$('optSig').checked) return;
+    $('keyErr').textContent = '簽章失敗：' + ((e && e.message) || e);
+    show('keyErr', true);
+  }
+  function updateSigUI() {
+    var k = state.key;
+    $('sigKeyState').textContent = k && k.kept ? '金鑰：使用你的金鑰檔（指紋 ' + k.fp + '）' : '金鑰：每張照片自動產生新的';
+  }
+
+  function downloadKey() {
+    getKey().then(function (k) {
+      return crypto.subtle.exportKey('jwk', k.priv).then(function (jwk) {
+        var data = { format: 'id-watermark-key', alg: k.alg, fingerprint: k.fp, note: '這是你的私密金鑰，自己保管，不要傳給別人。', jwk: jwk };
+        saveBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), '證件浮水印金鑰_' + k.fp + '.json');
+        k.kept = true;            // 存成檔案後就固定用這把
+        updateSigUI();
+      });
+    }).catch(sigFail);
+  }
+  $('keyDl').addEventListener('click', downloadKey);
+
+  // 讀金鑰檔；needPriv=false 時只拿公鑰（驗證比對用）
+  function readKeyFile(file, needPriv) {
+    return file.text().then(function (t) {
+      var o = JSON.parse(t), jwk = o.jwk || o;
+      var alg = jwk.crv === 'Ed25519' ? 'Ed25519' : jwk.crv === 'P-256' ? 'P-256' : null;
+      if (!alg) throw new Error('不是這個工具的金鑰檔');
+      var pubJwk = { kty: jwk.kty, crv: jwk.crv, x: jwk.x };
+      if (jwk.y) pubJwk.y = jwk.y;
+      var pubP = crypto.subtle.importKey('jwk', pubJwk, keyParams(alg), true, ['verify']);
+      var privP = jwk.d ? crypto.subtle.importKey('jwk', { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, d: jwk.d }, keyParams(alg), true, ['sign'])
+        : (needPriv ? Promise.reject(new Error('這個檔案沒有私密金鑰')) : Promise.resolve(null));
+      return Promise.all([privP, pubP]).then(function (r) { return wrapKey(alg, r[0], r[1], true); });
+    });
+  }
+  function keyErrMsg(e) {
+    return (e && e.name === 'NotSupportedError') ? '這個瀏覽器不支援這種金鑰，請換新版 Chrome／Safari／Firefox。' :
+      '讀不出金鑰檔：' + ((e && e.message) || e);
+  }
+  $('keyFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    show('keyErr', false);
+    readKeyFile(f, true).then(function (k) {
+      state.key = k;
+      state.qr = null;
+      updateSigUI();
+      render();
+    }).catch(function (e) { $('keyErr').textContent = keyErrMsg(e); show('keyErr', true); });
+  });
+
+  // ---------- 驗證模式 ----------
+  var vState = { key: null, fp: null };
+  function setVerifyMode(on) {
+    document.body.classList.toggle('vmode', on);
+    show('verifyPanel', on);
+    window.scrollTo(0, 0);
+  }
+  $('verifyLink').addEventListener('click', function () { setVerifyMode(true); });
+  $('vBack').addEventListener('click', function () {
+    setVerifyMode(false);
+    show('vOut', false);
+    vState.fp = null;
+  });
+
+  function myKeyFp() { return vState.key ? vState.key.fp : (state.key && state.key.kept ? state.key.fp : null); }
+  function showVerify(ok, title, rows) {
+    $('vResult').textContent = title;
+    $('vResult').className = 'vresult ' + (ok ? 'ok' : 'bad');
+    var dl = $('vInfo');
+    while (dl.firstChild) dl.removeChild(dl.firstChild);
+    rows.forEach(function (r) { dl.appendChild(el('dt', null, r[0])); dl.appendChild(el('dd', null, r[1])); });
+    var mine = myKeyFp();
+    if (mine && vState.fp) {
+      dl.appendChild(el('dt', null, '你的金鑰'));
+      dl.appendChild(el('dd', null, mine === vState.fp ? '指紋相同 ✓' : '不是你的金鑰 ✗（' + mine + '）'));
+    }
+    show('vOut', true);
+  }
+  function verifyText(text) {
+    var L = text.split('\n'), m = /^IDWM1 (ed25519|p256)$/.exec(L[0] || '');
+    if (L.length !== 7 || !m) return Promise.reject(new Error('fmt'));
+    var alg = m[1] === 'ed25519' ? 'Ed25519' : 'P-256';
+    var raw = unb64u(L[6]), sig = unb64u(L[5]), msg = L.slice(0, 5).join('\n');
+    return Promise.all([
+      fingerprint(raw),
+      crypto.subtle.importKey('raw', raw, keyParams(alg), true, ['verify']).then(function (pk) {
+        return crypto.subtle.verify(signParams(alg), pk, sig, enc(msg));
+      })
+    ]).then(function (r) {
+      return { ok: r[1] && r[0] === L[4], fp: r[0], alg: alg, purpose: L[1], date: L[2], code: L[3] };
+    });
+  }
+  $('vFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    vState.fp = null;
+    showVerify(false, '檢查中…', []);
+    $('vResult').className = 'vresult';
+    decode(f).then(function (img) {
+      var scale = Math.min(1, MAX_SIDE / Math.max(img.width, img.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      var x = c.getContext('2d');
+      x.fillStyle = '#fff';
+      x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(img, 0, 0, c.width, c.height);
+      if (img.close) img.close();
+      var d = x.getImageData(0, 0, c.width, c.height).data, g = new Uint8Array(c.width * c.height);
+      for (var i = 0, j = 0; i < g.length; i++, j += 4) g[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
+      var bytes = QR.decodeImage(g, c.width, c.height);
+      wipeCanvas(c);
+      if (!bytes) { showVerify(false, '找不到簽章 QR code ✗', [['提示', '要用原檔或截圖，翻拍的照片讀不到。']]); return; }
+      return verifyText(new TextDecoder().decode(bytes)).then(function (r) {
+        vState.fp = r.fp;
+        showVerify(r.ok, r.ok ? '內容沒被改過 ✓' : '驗證失敗 ✗', [
+          ['用途', r.purpose], ['日期', r.date], ['追蹤碼', r.code], ['簽章方式', r.alg], ['公鑰指紋', r.fp]
+        ]);
+      }, function (e) {
+        if (e && e.name === 'NotSupportedError') showVerify(false, '無法驗證', [['原因', '這個瀏覽器不支援 Ed25519，請換新版 Chrome／Safari／Firefox。']]);
+        else showVerify(false, '驗證失敗 ✗', [['原因', '這不是這個工具產生的簽章，或內容被改過。']]);
+      });
+    }).catch(function () { showVerify(false, '這張照片讀不出來', []); });
+  });
+  $('vKeyFile').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    this.value = '';
+    if (!f) return;
+    show('vKeyErr', false);
+    readKeyFile(f, false).then(function (k) {
+      vState.key = k;
+      if (vState.fp) {
+        var dl = $('vInfo'), last = dl.lastChild;
+        if (last && last.previousSibling && last.previousSibling.textContent === '你的金鑰') { dl.removeChild(last.previousSibling); dl.removeChild(last); }
+        dl.appendChild(el('dt', null, '你的金鑰'));
+        dl.appendChild(el('dd', null, k.fp === vState.fp ? '指紋相同 ✓' : '不是你的金鑰 ✗（' + k.fp + '）'));
+      } else {
+        $('vKeyErr').textContent = '已載入金鑰（指紋 ' + k.fp + '），選照片後會自動比對。';
+        show('vKeyErr', true);
+      }
+    }).catch(function (e) { $('vKeyErr').textContent = keyErrMsg(e); show('vKeyErr', true); });
+  });
 
   goStep(1);
 })();
