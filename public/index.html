@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ekwOq+8gVdaNF4vyU0wZ77ZtlQd8in7LsKBhSplvCyg='; style-src 'sha256-SHrOeBDftmxyEu2WIjmgOx6Qde9MmYBwAQ+ofRv8FWI='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bXchpaFD/XfBG2f9PKIAQ9loS7qvdoRsJvuF72dN0y4='; style-src 'sha256-zEYsYp1z6DWE3Qba/pwD54Y2CnFRUslFEtbEdLRW7pc='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0e13">
@@ -110,7 +110,7 @@ body.has-photo .trust .status { margin-top: 0; }
 .stage.sticky canvas { max-height: 34vh; max-height: calc(var(--vvh, 100svh) * 0.34); }
 body.typing .stage.sticky canvas { max-height: calc(var(--vvh, 50vh) * 0.26); }
 #step2 input, #step2 .preview-text { scroll-margin-top: calc(var(--stageH, 0px) + 12px); scroll-margin-bottom: 12px; }
-.stage canvas.drawing { touch-action: none; cursor: crosshair; outline: 2px dashed var(--warn); outline-offset: -2px; }
+.stage canvas.drawing { touch-action: pinch-zoom; cursor: crosshair; outline: 2px dashed var(--warn); outline-offset: -2px; }
 .stage .hint { font-size: 15px; color: var(--muted); text-align: center; margin: 6px 0 0; }
 .stage .hint:empty { display: none; }
 
@@ -183,6 +183,12 @@ body.vmode .flow { display: none !important; }
 .enjoy { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
 .enjoy h3 { margin: 4px 0 0; font-size: 17px; color: var(--muted); }
 .enjoy .row { margin-top: 8px; }
+.done-card { text-align: center; padding: 8px 0 4px; }
+.done-card .done-ico { width: 84px; height: 84px; color: var(--accent); }
+.done-card h3 { margin: 6px 0 4px; font-size: 26px; color: var(--accent); }
+.done-card p { margin: 0; color: var(--muted); font-size: 17px; }
+@media (prefers-reduced-motion: no-preference) { .done-card:not(.hidden) .done-ico { animation: done-pop 0.4s ease-out; } }
+@keyframes done-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .offline-dl { margin: 12px 0 4px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 12px; background: #0b1118; }
 .offline-dl h3 { margin: 0 0 10px; font-size: 17px; }
 .offline-dl .note { margin: 8px 0 0; }
@@ -190,7 +196,18 @@ body.vmode .flow { display: none !important; }
 .linkbtn { background: none; border: 0; padding: 10px 6px; min-height: 44px; font: inherit; font-size: 16px; color: var(--accent); text-decoration: underline; cursor: pointer; }
 
 /* 安裝教學：半透明圖層＋箭頭，一步一步帶 */
-body.coach-open { overflow: hidden; }
+body.coach-open, body.zoom-open { overflow: hidden; }
+/* 點照片放大檢視 */
+.stage canvas.zoomable { cursor: zoom-in; }
+.zoom-badge { position: absolute; right: 14px; bottom: 14px; z-index: 1; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: rgba(5, 8, 11, 0.85); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.zoom-badge:focus-visible, .zoom-bar button:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+body.typing .zoom-badge { padding: 4px 10px; min-height: 30px; font-size: 13px; }
+.zoom { position: fixed; inset: 0; z-index: 60; background: #000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.zoom img { position: absolute; left: 0; top: 0; transform-origin: 0 0; max-width: none; -webkit-user-drag: none; image-rendering: auto; }
+.zoom-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; justify-content: center; align-items: center; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0, 0, 0, 0.85)); }
+.zoom-bar button { min-width: 56px; min-height: 48px; border: 1px solid var(--line); border-radius: 12px; background: rgba(20, 28, 36, 0.92); color: var(--text); font: inherit; font-size: 22px; font-weight: 700; cursor: pointer; }
+.zoom-bar #zoomClose { min-width: 96px; font-size: 18px; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.zoom-hint { position: absolute; left: 0; right: 0; top: calc(10px + env(safe-area-inset-top)); margin: 0; text-align: center; font-size: 14px; color: #fffc; text-shadow: 0 1px 3px #000; pointer-events: none; }
 .coach { position: fixed; inset: 0; z-index: 50; background: rgba(4, 8, 12, 0.82); display: flex; flex-direction: column; justify-content: center; padding: 16px; }
 .coach-card { position: relative; width: 100%; max-width: 420px; margin: 0 auto; background: var(--panel); border: 2px solid var(--accent); border-radius: 18px; padding: 18px 16px 16px; box-shadow: 0 12px 40px #000c; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); overflow-y: auto; }
 .coach-count { margin: 0; font-size: 15px; font-weight: 700; color: var(--accent); }
@@ -279,6 +296,7 @@ footer a { font-weight: 700; }
 
   <div class="stage hidden flow" id="stage">
     <canvas id="canvas" aria-label="照片預覽"></canvas>
+    <button class="zoom-badge hidden" id="zoomBadge" type="button">🔍 放大看</button>
     <p class="hint" id="stageHint"></p>
   </div>
 
@@ -398,8 +416,16 @@ footer a { font-weight: 700; }
   <!-- 步驟 5 -->
   <section class="panel hidden flow" id="step5">
     <h2>5. 完成</h2>
-    <p class="note">照片傳出去之後，按「清除照片」，網頁裡就不會留下這張照片。</p>
-    <div class="row"><button class="btn danger" id="clearBtn" type="button">清除照片（用完請按）</button></div>
+    <div id="clearBox">
+      <p class="note">照片傳出去之後，按「清除照片」，網頁裡就不會留下這張照片。</p>
+      <div class="row"><button class="btn danger" id="clearBtn" type="button">清除照片（用完請按）</button></div>
+    </div>
+    <div class="done-card hidden" id="clearedBox" role="status">
+      <svg class="done-ico" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="4"/><path d="M19 33 L28 42 L46 23" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h3 id="clearedNote">全部完成！</h3>
+      <p>照片已經清除，網頁裡沒有留下任何資料。</p>
+      <div class="row"><button class="btn small" id="nextPhoto" type="button">再處理一張</button></div>
+    </div>
     <div class="enjoy" id="enjoyBox">
       <h3>覺得好用？</h3>
       <div class="row">
@@ -409,7 +435,7 @@ footer a { font-weight: 700; }
       <p class="note ok hidden" id="shareNote" aria-live="polite"></p>
       <p class="note hidden" id="installTip">Chrome／Edge：網址列右邊的安裝圖示，或瀏覽器選單裡的「安裝」。Mac Safari：上方選單「檔案」→「加入 Dock」。也可以加入書籤，或把分頁釘選起來。</p>
     </div>
-    <div class="row"><button class="btn small" id="back4" type="button">上一步</button></div>
+    <div class="row" id="back4Row"><button class="btn small" id="back4" type="button">上一步</button></div>
   </section>
 
 
@@ -452,6 +478,16 @@ footer a { font-weight: 700; }
   </footer>
 </main>
 
+<!-- 放大檢視（照片只在記憶體裡，關掉就釋放） -->
+<div class="zoom hidden" id="zoom" role="dialog" aria-modal="true" aria-label="放大檢視照片">
+  <img id="zoomImg" alt="放大檢視的照片">
+  <p class="zoom-hint">兩指縮放、拖曳移動，點兩下放大</p>
+  <div class="zoom-bar">
+    <button id="zoomOut" type="button" aria-label="縮小">−</button>
+    <button id="zoomIn" type="button" aria-label="放大">＋</button>
+    <button id="zoomClose" type="button">關閉</button>
+  </div>
+</div>
 <!-- 安裝教學圖層（內容由程式依裝置填入） -->
 <div class="coach hidden" id="coach" role="dialog" aria-modal="true" aria-labelledby="coachTitle">
   <div class="coach-card" id="coachCard">
@@ -639,24 +675,129 @@ footer a { font-weight: 700; }
     show('step3', n === 3);
     show('step4', n === 4);
     show('step5', n === 5);
+    show('clearBox', loaded);          // 清除後停在第 5 步：還能安裝、分享，或處理下一張
+    show('clearedBox', !loaded);
+    show('back4Row', loaded);
     show('safe', n === 1 || n === 5);   // 只在第一步和最後一步顯示，其他步驟版面留給照片和操作
     canvas.classList.toggle('drawing', n === 3);
     $('stage').classList.toggle('sticky', n === 2);
     if (n !== 2) document.body.classList.remove('typing');
     document.body.classList.toggle('has-photo', loaded);
-    $('stageHint').textContent = n === 3 ? '在照片上按住拖曳，框出要塗黑的地方' : '';
+    $('stageHint').textContent = n === 3 ? '一指按住拖曳框出要塗黑的地方；兩指可以縮放畫面' : '';
+    show('zoomBadge', loaded && n !== 3);          // 第 3 步點照片是畫遮罩，不放大
+    canvas.classList.toggle('zoomable', loaded && n !== 3);
     var lis = $('steps').children;
     for (var i = 0; i < lis.length; i++) {
       var s = i + 1;
       lis[i].className = s === n ? 'now' : (s < n ? 'done' : '');
       if (s === n) lis[i].setAttribute('aria-current', 'step'); else lis[i].removeAttribute('aria-current');
-      lis[i].firstElementChild.disabled = s > 1 && !loaded;      // 還沒選照片只能停在第 1 步
+      lis[i].firstElementChild.disabled = s > 1 && !loaded && s !== n;   // 沒照片只能在第 1 步（清除後可停在第 5 步）
     }
     if (n === 4) { show('doneNote', false); $('recordMore').open = false; buildChecklist(); }
     render();
     if (loaded) $('steps').scrollIntoView({ block: 'start' });
     else window.scrollTo(0, 0);
   }
+
+  // ---------- 放大檢視 ----------
+  // 用目前的預覽畫面（已經有浮水印、遮罩）產生一張本機 blob 圖，關掉就釋放。
+  var zm = { url: null, s: 1, x: 0, y: 0, w: 0, h: 0, pts: {}, pinch: null, last: null, tap: 0, back: null };
+  function zoomApply() {
+    var W = window.innerWidth, H = window.innerHeight, sw = zm.w * zm.s, sh = zm.h * zm.s;
+    zm.x = sw <= W ? (W - sw) / 2 : Math.min(0, Math.max(W - sw, zm.x));
+    zm.y = sh <= H ? (H - sh) / 2 : Math.min(0, Math.max(H - sh, zm.y));
+    $('zoomImg').style.transform = 'translate(' + zm.x + 'px,' + zm.y + 'px) scale(' + zm.s + ')';
+  }
+  function zoomTo(s, px, py) {
+    s = Math.max(1, Math.min(8, s));
+    zm.x = px - (px - zm.x) * (s / zm.s);
+    zm.y = py - (py - zm.y) * (s / zm.s);
+    zm.s = s;
+    zoomApply();
+  }
+  function zoomFit() {
+    var img = $('zoomImg'), W = window.innerWidth, H = window.innerHeight;
+    var k = Math.min(W / img.naturalWidth, H / img.naturalHeight);
+    zm.w = img.naturalWidth * k; zm.h = img.naturalHeight * k;
+    img.style.width = zm.w + 'px'; img.style.height = zm.h + 'px';
+    zm.s = 1; zoomApply();
+  }
+  function openZoom() {
+    if (!state.source || state.step === 3 || !canvas.width) return;
+    zm.back = document.activeElement;
+    canvas.toBlob(function (b) {
+      if (!b) return;
+      zm.url = URL.createObjectURL(b);
+      var img = $('zoomImg');
+      img.onload = function () { zoomFit(); };
+      img.src = zm.url;
+      show('zoom', true);
+      document.body.classList.add('zoom-open');
+      $('zoomClose').focus();
+    }, 'image/png');
+  }
+  function closeZoom() {
+    if ($('zoom').classList.contains('hidden')) return;
+    show('zoom', false);
+    document.body.classList.remove('zoom-open');
+    $('zoomImg').removeAttribute('src');
+    if (zm.url) { URL.revokeObjectURL(zm.url); zm.url = null; }
+    zm.pts = {}; zm.pinch = null;
+    if (zm.back && zm.back.focus) zm.back.focus();
+  }
+  canvas.addEventListener('click', openZoom);
+  $('zoomBadge').addEventListener('click', openZoom);
+  $('zoomClose').addEventListener('click', closeZoom);
+  $('zoomIn').addEventListener('click', function () { zoomTo(zm.s * 1.6, window.innerWidth / 2, window.innerHeight / 2); });
+  $('zoomOut').addEventListener('click', function () { zoomTo(zm.s / 1.6, window.innerWidth / 2, window.innerHeight / 2); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeZoom(); });
+  window.addEventListener('resize', function () { if (zm.url && $('zoomImg').naturalWidth) zoomFit(); });
+  var zoomEl = $('zoom');
+  function ptsList() { return Object.keys(zm.pts).map(function (k) { return zm.pts[k]; }); }
+  zoomEl.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('.zoom-bar')) return;
+    zoomEl.setPointerCapture(e.pointerId);
+    zm.pts[e.pointerId] = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY };
+    var p = ptsList();
+    if (p.length === 2) {
+      zm.pinch = { d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1, s: zm.s,
+                   mx: (p[0].x + p[1].x) / 2, my: (p[0].y + p[1].y) / 2 };
+    }
+  });
+  zoomEl.addEventListener('pointermove', function (e) {
+    var q = zm.pts[e.pointerId];
+    if (!q) return;
+    var dx = e.clientX - q.x, dy = e.clientY - q.y;
+    q.x = e.clientX; q.y = e.clientY;
+    var p = ptsList();
+    if (p.length >= 2 && zm.pinch) {
+      var d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+      var mx = (p[0].x + p[1].x) / 2, my = (p[0].y + p[1].y) / 2;
+      zm.x += mx - zm.pinch.mx; zm.y += my - zm.pinch.my;
+      zm.pinch.mx = mx; zm.pinch.my = my;
+      zoomTo(zm.pinch.s * d / zm.pinch.d, mx, my);
+    } else if (p.length === 1) {
+      zm.x += dx; zm.y += dy; zoomApply();
+    }
+  });
+  function zoomUp(e) {
+    var q = zm.pts[e.pointerId];
+    if (!q) return;
+    delete zm.pts[e.pointerId];
+    var p = ptsList();
+    if (p.length < 2) zm.pinch = null;
+    if (p.length === 0 && e.type === 'pointerup' && Math.hypot(e.clientX - q.x0, e.clientY - q.y0) < 10) {
+      var now = Date.now();
+      if (now - zm.tap < 320) { zoomTo(zm.s > 1.2 ? 1 : 2.5, e.clientX, e.clientY); zm.tap = 0; }
+      else zm.tap = now;
+    }
+  }
+  zoomEl.addEventListener('pointerup', zoomUp);
+  zoomEl.addEventListener('pointercancel', zoomUp);
+  zoomEl.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    zoomTo(zm.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY);
+  }, { passive: false });
 
   // ---------- 讀取照片 ----------
   function loadErr(msg) {
@@ -885,10 +1026,16 @@ footer a { font-weight: 700; }
   function normRect(d) {
     return { x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1), w: Math.abs(d.x1 - d.x0), h: Math.abs(d.y1 - d.y0) };
   }
+  // 一指＝畫遮罩；兩指＝交給瀏覽器縮放畫面（CSS touch-action: pinch-zoom）。
+  // 第二指放下或瀏覽器接手（pointercancel）時，丟掉畫到一半的框，不當成遮罩。
+  var drawPts = {};
+  function cancelDraft() { if (state.draft) { state.draft = null; render(); } }
   canvas.addEventListener('pointerdown', function (e) {
     if (state.step !== 3 || !state.source) return;
+    drawPts[e.pointerId] = true;
+    if (Object.keys(drawPts).length > 1) { cancelDraft(); return; }
     e.preventDefault();
-    canvas.setPointerCapture(e.pointerId);
+    try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 合成事件沒有真的指標 */ }
     var p = toImg(e);
     state.draft = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, id: e.pointerId };
   });
@@ -899,7 +1046,9 @@ footer a { font-weight: 700; }
     render();
   });
   function endDraw(e) {
+    delete drawPts[e.pointerId];
     if (!state.draft || state.draft.id !== e.pointerId) return;
+    if (e.type === 'pointercancel') { cancelDraft(); return; }
     var m = normRect(state.draft);
     state.draft = null;
     var min = Math.max(6, canvas.width / 120);
@@ -1109,8 +1258,9 @@ footer a { font-weight: 700; }
     canvas.width = 0; canvas.height = 0;
     $('file').value = '';
     updateMaskCount();
-    goStep(1);
+    goStep(5);
   });
+  $('nextPhoto').addEventListener('click', function () { goStep(1); });
 
   // ---------- 下載本工具（離線使用）、安裝、分享 ----------
   var onWeb = location.protocol === 'https:' || location.protocol === 'http:';

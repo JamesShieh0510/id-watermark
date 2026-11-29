@@ -131,6 +131,7 @@ def clear_photo(page):
     if not page.is_visible("#step5"):
         page.click("#steps button[data-step='5']")
     page.click("#clearBtn")
+    page.wait_for_selector("#clearedBox:not(.hidden)")
 
 
 def step_nav_checks(p, tag=""):
@@ -162,6 +163,18 @@ def step_nav_checks(p, tag=""):
     p.click("#to5")
     check(f"{tag}第 5 步有「清除照片」和「覺得好用？」（安裝成 App、分享給朋友）",
           p.is_visible("#step5") and p.is_visible("#clearBtn") and p.is_visible("#enjoyBox") and p.is_visible("#shareToolBtn"))
+    p.click("#clearBtn")
+    cur = p.get_attribute("#steps li[aria-current='step']", "data-step")
+    dis = p.eval_on_selector_all("#steps button", "bs => bs.map(b => b.disabled)")
+    check(f"{tag}按「清除照片」後停在第 5 步：照片清掉，「覺得好用？」還在",
+          cur == "5" and p.is_visible("#step5") and not p.is_visible("#stage") and p.is_visible("#clearedNote")
+          and not p.is_visible("#clearBtn") and not p.is_visible("#back4") and p.is_visible("#enjoyBox")
+          and p.is_visible("#shareToolBtn") and dis == [False, True, True, True, False], f"{cur} {dis}")
+    p.click("#nextPhoto")
+    check(f"{tag}按「處理下一張」回到第 1 步選照片", p.is_visible("#step1") and p.is_visible("#pickBtn"))
+    p.set_input_files("#file", str(FAKE))
+    p.wait_for_selector("#stage:not(.hidden)")
+    p.click("#steps button[data-step='5']")
 
 
 def run_flow(page, fake, out_path, cdp=None, shots=False, sign=False, tag=""):
@@ -427,6 +440,7 @@ def pwa_checks(pw, base, tmp):
     coach_checks(b, base)
     step2_layout_checks(b, base)
     safe_section_checks(b, base)
+    zoom_checks(b, base)
     b.close()
 
 
@@ -546,6 +560,80 @@ def coach_checks(b, base):
     p.click("#installBtn")
     check("［電腦］沒有安裝 API 時顯示文字說明、不開教學圖層",
           not p.is_visible("#coach") and p.is_visible("#installTip"))
+    c.close()
+
+
+def zoom_checks(b, base):
+    """點照片放大檢視：第 2、4 步可以，第 3 步（畫遮罩）不行；關掉就釋放 blob；沒有對外連線。"""
+    c = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    c.add_init_script(VIOLATION_HOOK)
+    p = c.new_page()
+    reqs = []
+    p.goto(base)
+    p.on("request", lambda r: reqs.append(r.url))
+    p.set_input_files("#file", str(FAKE))
+    p.wait_for_selector("#stage:not(.hidden)")
+    p.click("#to2")
+    p.fill("#purpose", "租屋")
+    check("［放大］步驟 2 照片上有「放大看」按鈕", p.is_visible("#zoomBadge"))
+    p.click("#canvas")
+    p.wait_for_selector("#zoom:not(.hidden)")
+    p.wait_for_function("document.getElementById('zoomImg').naturalWidth > 0")
+    src = p.get_attribute("#zoomImg", "src") or ""
+    nat = p.eval_on_selector("#zoomImg", "e => [e.naturalWidth, e.naturalHeight]")
+    cw = p.eval_on_selector("#canvas", "e => [e.width, e.height]")
+    check("［放大］點照片打開全螢幕檢視，用本機 blob、原始解析度", src.startswith("blob:") and nat == cw, f"{src[:12]} {nat} {cw}")
+    p.screenshot(path=str(DOCS / "v7-zoom-fit.png"))
+    w0 = p.eval_on_selector("#zoomImg", "e => e.getBoundingClientRect().width")
+    p.click("#zoomIn"); p.click("#zoomIn")
+    w1 = p.eval_on_selector("#zoomImg", "e => e.getBoundingClientRect().width")
+    check("［放大］按＋會放大", w1 > w0 * 2.4, f"{w0:.0f}→{w1:.0f}")
+    p.screenshot(path=str(DOCS / "v7-zoom-in.png"))
+    p.click("#zoomOut"); p.click("#zoomOut"); p.click("#zoomOut")
+    w2 = p.eval_on_selector("#zoomImg", "e => e.getBoundingClientRect().width")
+    check("［放大］按−最小回到全圖", abs(w2 - w0) < 1, f"{w2:.0f}/{w0:.0f}")
+    p.click("#zoomClose")
+    check("［放大］關閉後釋放圖片", not p.is_visible("#zoom") and p.get_attribute("#zoomImg", "src") is None
+          and "zoom-open" not in (p.get_attribute("body", "class") or ""))
+    p.click("#zoomBadge")
+    p.wait_for_selector("#zoom:not(.hidden)")
+    p.keyboard.press("Escape")
+    check("［放大］「放大看」按鈕也能打開、Esc 關閉", not p.is_visible("#zoom"))
+    p.click("#to3")
+    p.wait_for_selector("#step3:not(.hidden)")
+    p.click("#canvas")
+    p.wait_for_timeout(200)
+    check("［放大］步驟 3 點照片不會放大（是畫遮罩）", not p.is_visible("#zoom") and not p.is_visible("#zoomBadge"))
+    ta = p.eval_on_selector("#canvas", "e => getComputedStyle(e).touchAction")
+    check("［遮資料］兩指縮放交給瀏覽器（touch-action: pinch-zoom）", ta == "pinch-zoom", ta)
+    before = p.inner_text("#maskCount")
+    p.evaluate("""() => {
+      const c = document.getElementById('canvas'), r = c.getBoundingClientRect();
+      const ev = (type, id, x, y) => c.dispatchEvent(new PointerEvent(type, {pointerId: id, pointerType: 'touch',
+        isPrimary: id === 11, clientX: r.left + x, clientY: r.top + y, bubbles: true, cancelable: true}));
+      // 兩指捏合：第一指先動，第二指放下後一起移動、放開
+      ev('pointerdown', 11, 40, 40); ev('pointermove', 11, 120, 120);
+      ev('pointerdown', 12, 200, 150); ev('pointermove', 11, 60, 60); ev('pointermove', 12, 240, 180);
+      ev('pointerup', 11, 60, 60); ev('pointerup', 12, 240, 180);
+      // 瀏覽器接手手勢（pointercancel）
+      ev('pointerdown', 13, 40, 40); ev('pointermove', 13, 150, 150); ev('pointercancel', 13, 150, 150);
+    }""")
+    check("［遮資料］兩指縮放、瀏覽器接手時不會多出遮罩", p.inner_text("#maskCount") == before, p.inner_text("#maskCount"))
+    p.evaluate("""() => {
+      const c = document.getElementById('canvas'), r = c.getBoundingClientRect();
+      const ev = (type, x, y) => c.dispatchEvent(new PointerEvent(type, {pointerId: 21, pointerType: 'touch',
+        isPrimary: true, clientX: r.left + x, clientY: r.top + y, bubbles: true, cancelable: true}));
+      ev('pointerdown', 30, 30); ev('pointermove', 150, 120); ev('pointerup', 150, 120);
+    }""")
+    check("［遮資料］之後一指照樣能畫遮罩", int(p.inner_text("#maskCount")) == int(before) + 1, p.inner_text("#maskCount"))
+    p.click("#steps button[data-step='4']")
+    p.click("#canvas")
+    p.wait_for_selector("#zoom:not(.hidden)")
+    check("［放大］步驟 4 也能放大檢查", p.is_visible("#zoomImg"))
+    p.click("#zoomClose")
+    ext = [r for r in reqs if not r.startswith(("blob:", "data:"))]
+    check("［放大］整個過程沒有對外連線", ext == [], str(ext))
+    check("［放大］沒有 CSP 違規", p.evaluate("window.__csp") == [], str(p.evaluate("window.__csp")))
     c.close()
 
 
@@ -711,7 +799,8 @@ def main():
             # ---- 清除 ----
             clear_photo(page)
             w = page.evaluate("document.getElementById('canvas').width")
-            check("清除後畫布歸零、回到第 1 步", w == 0 and page.is_visible("#step1"))
+            check("清除後畫布歸零、停在第 5 步（顯示已清除）",
+                  w == 0 and page.is_visible("#step5") and page.is_visible("#clearedNote") and not page.is_visible("#stage"))
             ctx.set_offline(False)
 
             # ---- CSP 是否真的擋得住（在線上狀態測，證明是 CSP 不是斷網） ----
