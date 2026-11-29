@@ -407,6 +407,7 @@ def pwa_checks(pw, base, tmp):
     c2.close()
 
     coach_checks(b, base)
+    step2_layout_checks(b, base)
     b.close()
 
 
@@ -527,6 +528,56 @@ def coach_checks(b, base):
     check("［電腦］沒有安裝 API 時顯示文字說明、不開教學圖層",
           not p.is_visible("#coach") and p.is_visible("#installTip"))
     c.close()
+
+
+def step2_layout_checks(b, base):
+    """直式大照片：步驟 2 的預覽不能把輸入框擠掉；鍵盤打開（可見高度變小）時輸入框要看得到。"""
+    tall = pathlib.Path(tempfile.mkdtemp()) / "tall.jpg"
+    Image.open(FAKE).rotate(90, expand=True).resize((1500, 2600)).save(tall, quality=85)
+    for w, h, tag in [(390, 844, "iPhone 一般"), (375, 667, "iPhone SE")]:
+        c = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        c.add_init_script(VIOLATION_HOOK)
+        p = c.new_page()
+        p.goto(base)
+        p.set_input_files("#file", str(tall))
+        p.wait_for_selector("#stage:not(.hidden)")
+        p.click("#to2")
+        p.wait_for_selector("#step2:not(.hidden)")
+        p.wait_for_timeout(200)
+        stage_h = p.eval_on_selector("#stage", "e => e.getBoundingClientRect().height")
+        inp = p.eval_on_selector("#purpose", "e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; }")
+        check(f"［{tag}］直式照片：步驟 2 預覽不超過畫面 40%", stage_h <= h * 0.4, f"{stage_h:.0f}/{h}")
+        check(f"［{tag}］直式照片：不用捲動就看得到輸入框", inp[1] <= h, str(inp))
+        check(f"［{tag}］步驟 2 不顯示「為什麼可以放心」", not p.is_visible("#safe"))
+        if tag == "iPhone 一般":
+            p.screenshot(path=str(DOCS / "v6-step2-tall.png"))
+        # 模擬鍵盤：可見高度剩 400px
+        p.set_viewport_size({"width": w, "height": 400})
+        p.focus("#purpose")
+        p.keyboard.type("租屋")
+        p.wait_for_timeout(500)
+        stage_h = p.eval_on_selector("#stage", "e => e.getBoundingClientRect().height")
+        inp = p.eval_on_selector("#purpose", "e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; }")
+        prev = p.eval_on_selector("#wmPreview", "e => e.getBoundingClientRect().bottom")
+        check(f"［{tag}］鍵盤打開：預覽縮小（≤ 可見高度 30%）", stage_h <= 400 * 0.3, f"{stage_h:.0f}")
+        check(f"［{tag}］鍵盤打開：輸入框在預覽下面、完整看得到", inp[0] >= stage_h - 1 and inp[1] <= 400, f"{inp} stage={stage_h:.0f}")
+        check(f"［{tag}］鍵盤打開：浮水印文字預覽也看得到", prev <= 400, f"{prev:.0f}")
+        if tag == "iPhone 一般":
+            p.screenshot(path=str(DOCS / "v6-step2-keyboard.png"))
+        p.click("#step2 h2")
+        p.wait_for_timeout(200)
+        check(f"［{tag}］收起鍵盤後恢復正常大小", "typing" not in (p.get_attribute("body", "class") or ""))
+        p.set_viewport_size({"width": w, "height": h})
+        p.click("#to3")
+        p.wait_for_selector("#step3:not(.hidden)")
+        check(f"［{tag}］步驟 3 不顯示「為什麼可以放心」", not p.is_visible("#safe"))
+        p.click("#steps button[data-step='4']")
+        p.wait_for_selector("#step4:not(.hidden)")
+        check(f"［{tag}］最後一步（步驟 4）顯示「為什麼可以放心」", p.is_visible("#safe"))
+        p.click("#steps button[data-step='1']")
+        check(f"［{tag}］回到步驟 1 也顯示「為什麼可以放心」", p.is_visible("#safe"))
+        check(f"［{tag}］沒有 CSP 違規", p.evaluate("window.__csp") == [], str(p.evaluate("window.__csp")))
+        c.close()
 
 
 def main():

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-axXz1XSsub1LudoXXQOiCG+Cbj32HVX7B2QEyK/NqPI='; style-src 'sha256-z2fY50C63oRfTGbgBTKfGbZ+hMWg/bevcNE//bYMQok='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rg7AmXCQIOCmEJ6Enq6Vd4kpsNAssUlEJo1022KjVlI='; style-src 'sha256-NE7RP8RcaiK8h2YHhQUpuw+Is1f9a2UWL2rRp+uKztM='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0e13">
@@ -104,9 +104,15 @@ body.has-photo .trust .status { margin-top: 0; }
 .picker label.btn { min-height: 72px; font-size: 21px; }
 
 .stage { position: relative; background: #05080b; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; margin: 0 0 14px; }
-.stage canvas { display: block; width: 100%; height: auto; border-radius: 8px; background: #05080b; }
+.stage canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: 70vh; max-height: 70svh; margin: 0 auto; border-radius: 8px; background: #05080b; }
+/* 步驟 2 照片釘在上方當預覽：最多佔可見高度的 1/3，打字（鍵盤打開）時再縮小，輸入框才看得到 */
+.stage.sticky { padding: 6px; }
+.stage.sticky canvas { max-height: 34vh; max-height: calc(var(--vvh, 100svh) * 0.34); }
+body.typing .stage.sticky canvas { max-height: calc(var(--vvh, 50vh) * 0.26); }
+#step2 input, #step2 .preview-text { scroll-margin-top: calc(var(--stageH, 0px) + 12px); scroll-margin-bottom: 12px; }
 .stage canvas.drawing { touch-action: none; cursor: crosshair; outline: 2px dashed var(--warn); outline-offset: -2px; }
 .stage .hint { font-size: 15px; color: var(--muted); text-align: center; margin: 6px 0 0; }
+.stage .hint:empty { display: none; }
 
 label.field { display: block; font-weight: 700; margin: 14px 0 6px; }
 label.field small { font-weight: 400; color: var(--muted); }
@@ -507,6 +513,38 @@ footer a { font-weight: 700; }
   var canvas = $('canvas');
   var ctx = canvas.getContext('2d');
 
+  // 可見高度（扣掉手機鍵盤）與釘住的預覽高度，給 CSS 算版面用
+  var rootStyle = document.documentElement.style;
+  function syncViewport() {
+    var vv = window.visualViewport;
+    rootStyle.setProperty('--vvh', Math.round(vv ? vv.height : window.innerHeight) + 'px');
+  }
+  syncViewport();
+  (window.visualViewport || window).addEventListener('resize', syncViewport);
+  window.addEventListener('orientationchange', syncViewport);
+  function syncStageH() {
+    var st = $('stage');
+    rootStyle.setProperty('--stageH', (st.classList.contains('sticky') ? Math.round(st.getBoundingClientRect().height) : 0) + 'px');
+  }
+  if (window.ResizeObserver) new ResizeObserver(syncStageH).observe($('stage'));
+  // 步驟 2 打字時：縮小預覽，把輸入框捲到預覽下面（等鍵盤動畫結束再捲一次）
+  var typingTimer = 0;
+  $('step2').addEventListener('focusin', function (e) {
+    var t = e.target;
+    if (!t.matches || !t.matches('input[type=text], input[type=date]')) return;
+    document.body.classList.add('typing');
+    var go = function () { syncViewport(); syncStageH(); t.scrollIntoView({ block: 'start', behavior: 'auto' }); };
+    requestAnimationFrame(go);
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(go, 350);
+  });
+  $('step2').addEventListener('focusout', function () {
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(function () {
+      if (!$('step2').contains(document.activeElement)) document.body.classList.remove('typing');
+    }, 100);
+  });
+
   var state = {
     step: 1,
     source: null,                 // 縮放後的原圖（離屏 canvas）
@@ -592,9 +630,11 @@ footer a { font-weight: 700; }
     show('step2', n === 2);
     show('step3', n === 3);
     show('step4', n === 4);
+    show('safe', n === 1 || n === 4);   // 步驟 2、3 版面要留給照片和輸入框
     show('clearRow', loaded);
     canvas.classList.toggle('drawing', n === 3);
     $('stage').classList.toggle('sticky', n === 2);
+    if (n !== 2) document.body.classList.remove('typing');
     document.body.classList.toggle('has-photo', loaded);
     $('stageHint').textContent = n === 3 ? '在照片上按住拖曳，框出要塗黑的地方' : '';
     var lis = $('steps').children;
