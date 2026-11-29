@@ -117,23 +117,30 @@ FAKE = None          # main() 產生假證件後設定
 
 
 def to_step4(p, purpose="租屋"):
-    """選照片、填用途，直接點上方步驟列跳到第 4 步（安裝／分享在這裡）。"""
+    """選照片、填用途，直接點上方步驟列跳到第 5 步（安裝／分享在這裡）。"""
     p.set_input_files("#file", str(FAKE))
     p.wait_for_selector("#stage:not(.hidden)")
     p.click("#steps button[data-step='2']")
     p.fill("#purpose", purpose)
-    p.click("#steps button[data-step='4']")
-    p.wait_for_selector("#step4:not(.hidden)")
+    p.click("#steps button[data-step='5']")
+    p.wait_for_selector("#step5:not(.hidden)")
+
+
+def clear_photo(page):
+    """「清除照片」在第 5 步。"""
+    if not page.is_visible("#step5"):
+        page.click("#steps button[data-step='5']")
+    page.click("#clearBtn")
 
 
 def step_nav_checks(p, tag=""):
     """上方步驟列可以點：沒照片只能在第 1 步；沒填用途跳 3／4 會回到第 2 步；之後可任意前後跳。"""
     dis = p.eval_on_selector_all("#steps button", "bs => bs.map(b => b.disabled)")
-    check(f"{tag}步驟列：還沒選照片時 2～4 不能點", dis == [False, True, True, True], str(dis))
+    check(f"{tag}步驟列：還沒選照片時 2～5 不能點", dis == [False, True, True, True, True], str(dis))
     p.set_input_files("#file", str(FAKE))
     p.wait_for_selector("#stage:not(.hidden)")
     dis = p.eval_on_selector_all("#steps button", "bs => bs.map(b => b.disabled)")
-    check(f"{tag}步驟列：選了照片後四步都能點", dis == [False] * 4, str(dis))
+    check(f"{tag}步驟列：選了照片後五步都能點", dis == [False] * 5, str(dis))
     p.click("#steps button[data-step='2']")
     p.fill("#purpose", "")
     p.click("#steps button[data-step='1']")
@@ -142,15 +149,19 @@ def step_nav_checks(p, tag=""):
           p.is_visible("#step2") and p.is_visible("#purposeErr") and not p.is_visible("#step4"))
     p.fill("#purpose", "租屋")
     seen = []
-    for n in ("4", "1", "3", "2", "4"):
+    for n in ("4", "1", "3", "5", "2", "4"):
         p.click(f"#steps button[data-step='{n}']")
         cur = p.get_attribute("#steps li[aria-current='step']", "data-step")
         vis = p.is_visible("#step" + n) if n != "1" else p.is_visible("#rotateRow")
         seen.append((n, cur, vis))
-    check(f"{tag}步驟列：4→1→3→2→4 任意切換，畫面和目前步驟都對",
+    check(f"{tag}步驟列：4→1→3→5→2→4 任意切換，畫面和目前步驟都對",
           all(cur == n and vis for n, cur, vis in seen), str(seen))
-    check(f"{tag}第 4 步最後有「覺得好用？」：安裝成 App、分享給朋友",
-          p.is_visible("#enjoyBox") and p.is_visible("#shareToolBtn"))
+    check(f"{tag}第 4 步只有下載／分享：「傳給誰」預設收起、沒有「覺得好用」和「清除照片」",
+          p.is_visible("#downloadBtn") and not p.is_visible("#recipient") and not p.eval_on_selector("#recordMore", "e => e.open")
+          and not p.is_visible("#enjoyBox") and not p.is_visible("#clearBtn"))
+    p.click("#to5")
+    check(f"{tag}第 5 步有「清除照片」和「覺得好用？」（安裝成 App、分享給朋友）",
+          p.is_visible("#step5") and p.is_visible("#clearBtn") and p.is_visible("#enjoyBox") and p.is_visible("#shareToolBtn"))
 
 
 def run_flow(page, fake, out_path, cdp=None, shots=False, sign=False, tag=""):
@@ -200,6 +211,8 @@ def run_flow(page, fake, out_path, cdp=None, shots=False, sign=False, tag=""):
     d.save_as(str(out_path))
     check(f"{tag}下載檔名", d.suggested_filename.startswith("證件_租屋_") and d.suggested_filename.endswith(".jpg")
           and code[1:] in d.suggested_filename, d.suggested_filename)
+    check(f"{tag}「傳給誰」預設收起、不填", not page.is_visible("#recipient") and page.input_value("#recipient") == "")
+    page.click("#recordMore > summary")
     page.fill("#recipient", "房東王先生")
     with page.expect_download() as dl:
         page.click("#recordBtn")
@@ -384,10 +397,10 @@ def pwa_checks(pw, base, tmp):
     mf = cdp.send("Page.getAppManifest")
     check("Chrome 讀到 manifest、沒有解析錯誤",
           mf.get("url", "").endswith("manifest.webmanifest") and not mf.get("errors"), str(mf.get("errors")))
-    check("一開始看不到「安裝成 App」「分享給朋友」（在第 4 步最後）",
+    check("一開始看不到「安裝成 App」「分享給朋友」（在第 5 步）",
           not page.is_visible("#installBtn") and not page.is_visible("#shareToolBtn"))
     to_step4(page)
-    check("第 4 步「安裝成 App」按鈕顯示", page.is_visible("#installBtn"))
+    check("第 5 步「安裝成 App」按鈕顯示", page.is_visible("#installBtn"))
     page.click("#shareToolBtn")
     shared = page.evaluate("window.__shared")
     check("分享給朋友：只分享網址，不帶任何檔案", shared == [f"text,title,url|{base}"], str(shared))
@@ -597,7 +610,10 @@ def step2_layout_checks(b, base):
         check(f"［{tag}］步驟 3 不顯示「為什麼可以放心」", not p.is_visible("#safe"))
         p.click("#steps button[data-step='4']")
         p.wait_for_selector("#step4:not(.hidden)")
-        check(f"［{tag}］最後一步（步驟 4）顯示「為什麼可以放心」", p.is_visible("#safe"))
+        check(f"［{tag}］步驟 4 不顯示「為什麼可以放心」", not p.is_visible("#safe"))
+        p.click("#steps button[data-step='5']")
+        p.wait_for_selector("#step5:not(.hidden)")
+        check(f"［{tag}］最後一步（步驟 5）顯示「為什麼可以放心」", p.is_visible("#safe"))
         p.click("#steps button[data-step='1']")
         check(f"［{tag}］回到步驟 1 也顯示「為什麼可以放心」", p.is_visible("#safe"))
         check(f"［{tag}］沒有 CSP 違規", p.evaluate("window.__csp") == [], str(p.evaluate("window.__csp")))
@@ -663,7 +679,7 @@ def main():
             verify_output(out, fake)
 
             # ---- 數位簽章（一樣離線） ----
-            page.click("#clearBtn")
+            clear_photo(page)
             signed = DOCS / "result-signed-sample.jpg"
             run_flow(page, fake, signed, cdp=cdp, sign=True, tag="［簽章］")
             page.evaluate("document.getElementById('step4').scrollIntoView({block: 'start'})")
@@ -693,7 +709,7 @@ def main():
             print("   載入時的請求：", loaded)
 
             # ---- 清除 ----
-            page.click("#clearBtn")
+            clear_photo(page)
             w = page.evaluate("document.getElementById('canvas').width")
             check("清除後畫布歸零、回到第 1 步", w == 0 and page.is_visible("#step1"))
             ctx.set_offline(False)
@@ -765,7 +781,7 @@ def main():
             check("file:// 顯示「離線版」、不顯示下載鈕", p2.is_visible("#offlineNote") and not p2.is_visible("#selfDl"))
             cdp2 = ctx2.new_cdp_session(p2)
             run_flow(p2, fake, tmp / "file_result.jpg", cdp=cdp2, tag="［file://］")
-            p2.click("#clearBtn")
+            clear_photo(p2)
             fsigned = tmp / "file_signed.jpg"
             run_flow(p2, fake, fsigned, cdp=cdp2, sign=True, tag="［file:// 簽章］")
             signed_checks(p2, fsigned, tmp, tag="［file://］")

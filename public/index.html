@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-rg7AmXCQIOCmEJ6Enq6Vd4kpsNAssUlEJo1022KjVlI='; style-src 'sha256-NE7RP8RcaiK8h2YHhQUpuw+Is1f9a2UWL2rRp+uKztM='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ekwOq+8gVdaNF4vyU0wZ77ZtlQd8in7LsKBhSplvCyg='; style-src 'sha256-SHrOeBDftmxyEu2WIjmgOx6Qde9MmYBwAQ+ofRv8FWI='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0e13">
@@ -66,7 +66,7 @@ a { color: var(--accent); }
 .dot.on { background: var(--warn); }
 .dot.off { background: var(--accent); }
 
-.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; list-style: none; padding: 0; margin: 0 0 12px; counter-reset: s; }
+.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; list-style: none; padding: 0; margin: 0 0 12px; counter-reset: s; }
 .steps li { text-align: center; font-size: 14px; color: var(--muted); padding: 0; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); line-height: 1.3; }
 .steps button { display: block; width: 100%; min-height: 48px; padding: 8px 2px; margin: 0; border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; line-height: inherit; cursor: pointer; }
 .steps button:disabled { cursor: default; opacity: 0.45; }
@@ -266,6 +266,7 @@ footer a { font-weight: 700; }
     <li data-step="2"><button type="button" data-step="2" disabled><b>2</b>打浮水印</button></li>
     <li data-step="3"><button type="button" data-step="3" disabled><b>3</b>遮資料</button></li>
     <li data-step="4"><button type="button" data-step="4" disabled><b>4</b>下載</button></li>
+    <li data-step="5"><button type="button" data-step="5" disabled><b>5</b>完成</button></li>
   </ol>
 
   <!-- 步驟 1 -->
@@ -371,13 +372,16 @@ footer a { font-weight: 700; }
     <p class="trace-tip" id="traceTip">記下這組追蹤碼：哪天這張照片外流，就知道是從哪裡流出去的</p>
     <div class="row"><button class="btn primary" id="downloadBtn" type="button">下載照片</button></div>
     <div class="row hidden" id="shareRow"><button class="btn" id="shareBtn" type="button">直接分享（LINE 等）</button></div>
-    <p class="note ok hidden" id="doneNote">完成！傳出去之後，記得按「清除照片」。</p>
+    <p class="note ok hidden" id="doneNote">完成！傳出去之後，按「下一步」清除照片。</p>
+    <details class="more" id="recordMore">
+    <summary>進階：記錄這張照片傳給誰</summary>
     <div class="record">
       <label class="field" for="recipient">傳給誰 <small>（可不填）</small></label>
       <input type="text" id="recipient" maxlength="40" placeholder="例如：房東王先生" autocomplete="off" enterkeyhint="done">
       <div class="row"><button class="btn small" id="recordBtn" type="button">下載發送紀錄</button></div>
       <p class="note">紀錄檔只存在你自己的裝置，網站不留任何紀錄。</p>
     </div>
+    </details>
     <details class="more">
     <summary>檔案格式</summary>
     <div class="chips" id="format" role="group" aria-label="檔案格式">
@@ -385,6 +389,17 @@ footer a { font-weight: 700; }
       <button class="chip" type="button" data-v="png" aria-pressed="false">PNG（畫質最好）</button>
     </div>
     </details>
+    <div class="row">
+      <button class="btn small" id="back3" type="button">上一步</button>
+      <button class="btn primary small" id="to5" type="button">下一步</button>
+    </div>
+  </section>
+
+  <!-- 步驟 5 -->
+  <section class="panel hidden flow" id="step5">
+    <h2>5. 完成</h2>
+    <p class="note">照片傳出去之後，按「清除照片」，網頁裡就不會留下這張照片。</p>
+    <div class="row"><button class="btn danger" id="clearBtn" type="button">清除照片（用完請按）</button></div>
     <div class="enjoy" id="enjoyBox">
       <h3>覺得好用？</h3>
       <div class="row">
@@ -394,12 +409,9 @@ footer a { font-weight: 700; }
       <p class="note ok hidden" id="shareNote" aria-live="polite"></p>
       <p class="note hidden" id="installTip">Chrome／Edge：網址列右邊的安裝圖示，或瀏覽器選單裡的「安裝」。Mac Safari：上方選單「檔案」→「加入 Dock」。也可以加入書籤，或把分頁釘選起來。</p>
     </div>
-    <div class="row"><button class="btn small" id="back3" type="button">上一步</button></div>
+    <div class="row"><button class="btn small" id="back4" type="button">上一步</button></div>
   </section>
 
-  <section class="panel hidden flow" id="clearRow">
-    <button class="btn danger" id="clearBtn" type="button">清除照片（用完請按）</button>
-  </section>
 
   <details id="safe" class="flow">
     <summary>🔒 為什麼可以放心？</summary>
@@ -626,8 +638,8 @@ footer a { font-weight: 700; }
     show('step2', n === 2);
     show('step3', n === 3);
     show('step4', n === 4);
-    show('safe', n === 1 || n === 4);   // 步驟 2、3 版面要留給照片和輸入框
-    show('clearRow', loaded);
+    show('step5', n === 5);
+    show('safe', n === 1 || n === 5);   // 只在第一步和最後一步顯示，其他步驟版面留給照片和操作
     canvas.classList.toggle('drawing', n === 3);
     $('stage').classList.toggle('sticky', n === 2);
     if (n !== 2) document.body.classList.remove('typing');
@@ -640,7 +652,7 @@ footer a { font-weight: 700; }
       if (s === n) lis[i].setAttribute('aria-current', 'step'); else lis[i].removeAttribute('aria-current');
       lis[i].firstElementChild.disabled = s > 1 && !loaded;      // 還沒選照片只能停在第 1 步
     }
-    if (n === 4) { show('doneNote', false); buildChecklist(); }
+    if (n === 4) { show('doneNote', false); $('recordMore').open = false; buildChecklist(); }
     render();
     if (loaded) $('steps').scrollIntoView({ block: 'start' });
     else window.scrollTo(0, 0);
@@ -931,6 +943,8 @@ footer a { font-weight: 700; }
   $('back2').addEventListener('click', function () { goStep(2); });
   $('to4').addEventListener('click', function () { goStep(4); });
   $('back3').addEventListener('click', function () { goStep(3); });
+  $('to5').addEventListener('click', function () { goStep(5); });
+  $('back4').addEventListener('click', function () { goStep(4); });
 
   // ---------- 輸出 ----------
   function exportBlob() {
