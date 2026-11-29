@@ -572,6 +572,65 @@ def coach_steps(p):
         p.click("#coachNext")
 
 
+RAW_SRC = "https://raw.githubusercontent.com/JamesShieh0510/id-watermark/main/public/watermark/index.html"
+
+
+def ai_button_checks(p, li):
+    """「請 AI 幫你檢查」：純連結、問題寫死、只帶網址，不帶照片或輸入內容。"""
+    from urllib.parse import urlsplit, parse_qs
+    check("「為什麼可以放心」第 6 點是「請 AI 幫你檢查」", "請 AI 幫你檢查" in li.inner_text())
+    for sel, host, path in (("#askGpt", "chatgpt.com", "/"), ("#askClaude", "claude.ai", "/new")):
+        a = p.locator(sel)
+        href = a.get_attribute("href")
+        u = urlsplit(href)
+        q = parse_qs(u.query)
+        prompt = q.get("q", [""])[0]
+        check(f"{sel}：連到 {host}{path}、只有 q 參數", u.scheme == "https" and u.netloc == host and u.path == path
+              and list(q) == ["q"], href[:80])
+        check(f"{sel}：問題要求讀原始碼、附原始碼網址、要說出沒確認的部分",
+              RAW_SRC in prompt and "tools.alphacurve.io/watermark/" in prompt and "不要只相信" in prompt
+              and "不要猜" in prompt, prompt[:60])
+        check(f"{sel}：新分頁開啟、不送 referrer", a.get_attribute("target") == "_blank"
+              and "noreferrer" in a.get_attribute("rel"))
+        check(f"{sel}：有 logo（內嵌 SVG，不連外）", a.locator("svg path").count() == 1
+              and a.locator("img").count() == 0)
+    # 填了用途之後，連結也不會變（沒有帶入使用者資料）
+    before = p.get_attribute("#askGpt", "href")
+    p.evaluate("document.getElementById('purpose').value = '租屋申請 王小明'")
+    check("「請 AI 幫你檢查」連結不含使用者輸入", p.get_attribute("#askGpt", "href") == before
+          and "%E7%8E%8B%E5%B0%8F%E6%98%8E" not in before)
+
+
+def geo_checks(p, site, url, tag):
+    """GEO／SEO：canonical、Open Graph、JSON-LD，給搜尋引擎和 AI 讀。"""
+    import urllib.request
+    canon = p.get_attribute("link[rel=canonical]", "href")
+    want = "https://tools.alphacurve.io/" + url[len(site):]
+    check(f"{tag}：canonical 是正式網址", canon == want, canon)
+    og = p.evaluate("Object.fromEntries([...document.querySelectorAll('meta[property^=\"og:\"]')].map(m => [m.getAttribute('property'), m.content]))")
+    check(f"{tag}：Open Graph 標題、說明、網址、圖片齊全", all(og.get(k) for k in
+          ("og:title", "og:description", "og:url", "og:image")) and og["og:url"] == want, str(og))
+    img = og.get("og:image", "").replace("https://tools.alphacurve.io/", site)
+    with urllib.request.urlopen(img) as r:
+        check(f"{tag}：og:image 檔案存在", r.status == 200 and r.headers.get_content_type() == "image/png")
+    blocks = p.evaluate("[...document.querySelectorAll('script[type=\"application/ld+json\"]')].map(s => s.textContent)")
+    ok = False
+    try:
+        data = [json.loads(b) for b in blocks]
+        ok = len(data) == 1 and data[0]["@context"] == "https://schema.org" and data[0]["@graph"]
+    except Exception:
+        pass
+    check(f"{tag}：JSON-LD 結構化資料是合法 JSON", ok, str(blocks)[:120])
+    if tag == "首頁":
+        for path, ctype, must in (("robots.txt", "text/plain", "Sitemap: https://tools.alphacurve.io/sitemap.xml"),
+                                  ("sitemap.xml", "xml", "https://tools.alphacurve.io/watermark/"),
+                                  ("llms.txt", "text/plain", RAW_SRC)):
+            with urllib.request.urlopen(site + path) as r:
+                body = r.read().decode("utf-8")
+                check(f"{path} 可以讀取、內容正確", r.status == 200 and ctype in r.headers.get("Content-Type", "")
+                      and must in body, r.headers.get("Content-Type"))
+
+
 def hub_checks(b, site, base):
     """tools.alphacurve.io 首頁：沒有 JS、自己的 CSP、不跟工具頁的 CSP 混在一起。"""
     ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
@@ -586,7 +645,9 @@ def hub_checks(b, site, base):
     check("首頁：CSP 標頭只有一條、沒有 script-src、frame-ancestors 'none'",
           csp.count("default-src") == 1 and "script-src" not in csp and "frame-ancestors 'none'" in csp
           and "connect-src 'none'" in csp, csp)
-    check("首頁：沒有任何 <script>", p.evaluate("document.scripts.length") == 0)
+    check("首頁：沒有可執行的 <script>（只有 JSON-LD 結構化資料）",
+          p.evaluate("[...document.scripts].every(s => s.type === 'application/ld+json')"))
+    geo_checks(p, site, site, "首頁")
     check("首頁：列出證件照浮水印", "證件照浮水印" in p.inner_text(".tools"))
     check("首頁：頁尾有 IG 和公司名稱", "@ai.jamessh" in p.inner_text("footer") and "艾菲肯有限公司" in p.inner_text("footer"))
     icon_ok = p.evaluate("[...document.images].every(i => i.complete && i.naturalWidth > 0)")
@@ -601,6 +662,7 @@ def hub_checks(b, site, base):
         p.click(".tool")
     check("首頁點工具 → 進入 /watermark/", p.url == base, p.url)
     r2 = p.goto(base)
+    geo_checks(p, site, base, "工具頁")
     csp2 = r2.headers.get("content-security-policy", "")
     check("工具頁：CSP 標頭只有一條（沒跟首頁的合併）", csp2.count("default-src") == 1 and "script-src" in csp2, csp2)
     p.goto(site.rstrip("/") + "/watermark")
@@ -783,7 +845,8 @@ def safe_section_checks(b, base):
     p.click("#safe > summary")
     items = p.locator("#safe > ul > li")
     check("「為什麼可以放心」第 5 點是「驗證一張照片」",
-          items.count() == 5 and "驗證一張照片" in items.nth(4).inner_text() and p.is_visible("#verifyLink"))
+          items.count() == 6 and "驗證一張照片" in items.nth(4).inner_text() and p.is_visible("#verifyLink"))
+    ai_button_checks(p, items.nth(5))
     p.click("#verify > summary")
     m4 = p.inner_text("#verify")
     check("GitHub 原始碼放在「方法四：看原始碼」裡",

@@ -1,0 +1,36 @@
+# 資安小工具（tools.alphacurve.io）
+
+> 免費、不用註冊的資安小工具，介面是繁體中文。工具都在使用者自己的瀏覽器裡執行，沒有後端伺服器程式，不會上傳使用者的資料。原始碼公開在 GitHub（MIT 授權）。
+
+由 IG 帳號 @ai.jamessh 製作（艾菲肯有限公司）。
+
+## 工具
+
+- [證件照浮水印](https://tools.alphacurve.io/watermark/)：傳身分證、健保卡、駕照等證件照片之前，先加上「僅供○○使用＋日期＋追蹤碼」的斜向滿版浮水印，並用黑色色塊遮住用不到的欄位（例如身分證背面的配偶、地址）。輸出的照片會移除 EXIF 和 GPS 位置資訊。可以另外加上數位簽章 QR，讓人檢查浮水印上的文字有沒有被改過。支援 iPhone、Android 和電腦，可以加到主畫面當 App，也可以下載整個工具離線使用。
+
+## 怎麼使用證件照浮水印
+
+1. 選一張證件照片
+2. 填寫用途（例如「租屋申請」），工具會產生浮水印文字和追蹤碼
+3. 框出要遮住的欄位
+4. 下載照片，或直接分享到 LINE 等 App
+5. 按「清除照片」，網頁裡就不會留下任何資料
+
+## 安全設計（請以原始碼為準）
+
+- 整個工具是一個 HTML 檔案，沒有外部程式、字型或第三方套件
+- 內容安全政策（CSP）設定 `connect-src 'none'`、`form-action 'none'`，由瀏覽器擋下所有對外連線
+- 不使用 cookie、localStorage、IndexedDB，也沒有追蹤分析
+- 最簡單的驗證方法：打開網頁後開飛航模式，工具照樣能用
+- 限制：網站主機（Cloudflare）跟所有網站一樣，會有「有人打開網頁」的基本連線紀錄（IP、時間），但照片不會經過它
+
+## 原始碼與查證
+
+- [GitHub 原始碼](https://github.com/JamesShieh0510/id-watermark)
+- [證件照浮水印完整原始碼（單一檔案）](https://raw.githubusercontent.com/JamesShieh0510/id-watermark/main/public/watermark/index.html)
+- [安全檢查指引](https://github.com/JamesShieh0510/id-watermark/blob/main/SECURITY-REVIEW.md)：說明要看哪些地方、怎麼核對線上檔案和原始碼是不是同一份
+- [README](https://github.com/JamesShieh0510/id-watermark/blob/main/README.md)：功能說明、測試方式、檔案 SHA-256
+
+## 作者
+
+- Instagram：[@ai.jamessh](https://www.instagram.com/ai.jamessh/)

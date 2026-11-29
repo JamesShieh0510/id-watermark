@@ -9,6 +9,7 @@
 """
 import base64
 import hashlib
+import json
 import pathlib
 import re
 import sys
@@ -31,7 +32,15 @@ def digest(body: str) -> str:
     return "sha256-" + base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode()
 
 
+LD_RE = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
+
+
 def hashes(name: str, html: str):
+    # 結構化資料（JSON-LD）是資料不是程式，瀏覽器不會執行，CSP 不用列 hash；
+    # 但要確定它是合法 JSON，裡面也不能藏 </script>
+    for block in LD_RE.findall(html):
+        json.loads(block)
+    html = LD_RE.sub("", html)
     scripts = re.findall(r"<script>(.*?)</script>", html, re.S)
     styles = re.findall(r"<style>(.*?)</style>", html, re.S)
     if len(scripts) > 1 or len(styles) > 1 or re.search(r"<(script|style)\s[^>]*>", html):

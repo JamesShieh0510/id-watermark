@@ -1,0 +1,5 @@
+# 歡迎搜尋引擎和 AI 讀取與引用
+User-agent: *
+Allow: /
+
+Sitemap: https://tools.alphacurve.io/sitemap.xml

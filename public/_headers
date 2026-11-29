@@ -18,7 +18,7 @@
 
 # 證件照浮水印
 /watermark/*
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-kFDAgqUNJ1XgQZ1/cBlclqKp/pd9hKSdTTp6nZuTJYM='; style-src 'sha256-hvxMeB8CJYrX792V5BdCGTUJRXi5dsNVpNEYuG+aLCI='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-kFDAgqUNJ1XgQZ1/cBlclqKp/pd9hKSdTTp6nZuTJYM='; style-src 'sha256-7UuIWvkjEJ3YvdBCCljNphNuYErBSroupXfqCgfc0+g='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
 
 # 404 頁
 /404.html
