@@ -9,4 +9,4 @@
   Cross-Origin-Resource-Policy: same-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), interest-cohort=(), browsing-topics=()
   Strict-Transport-Security: max-age=31536000
-  Cache-Control: no-cache
+  Cache-Control: no-cache, no-transform
