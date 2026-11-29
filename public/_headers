@@ -1,7 +1,7 @@
 # Cloudflare Pages 自訂回應標頭（Netlify 也吃同樣格式）
 # script-src / style-src 的 hash 由 tools/update_csp.py 自動更新，不要手改
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-T2eny46dnVKIfdcA6hvkUADsM7EFmkmn4gIUXZoxqn4='; style-src 'sha256-Tn9Xq5EhblyRoNLUQ7mKxW2gW5/bsAqZPhfPrGmzYHg='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-v5hlvC/VkC4B7PwM/tlDPkcjrNzzzfNM3YX2xzrCRmU='; style-src 'sha256-VElQTZAP/ebpd9DoMBaHgu/RH/bDt2OP2Uqw8/IfUnk='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY

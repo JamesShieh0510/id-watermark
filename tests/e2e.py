@@ -113,6 +113,46 @@ def touch_drag(page, cdp, rect):
     cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
 
 
+FAKE = None          # main() 產生假證件後設定
+
+
+def to_step4(p, purpose="租屋"):
+    """選照片、填用途，直接點上方步驟列跳到第 4 步（安裝／分享在這裡）。"""
+    p.set_input_files("#file", str(FAKE))
+    p.wait_for_selector("#stage:not(.hidden)")
+    p.click("#steps button[data-step='2']")
+    p.fill("#purpose", purpose)
+    p.click("#steps button[data-step='4']")
+    p.wait_for_selector("#step4:not(.hidden)")
+
+
+def step_nav_checks(p, tag=""):
+    """上方步驟列可以點：沒照片只能在第 1 步；沒填用途跳 3／4 會回到第 2 步；之後可任意前後跳。"""
+    dis = p.eval_on_selector_all("#steps button", "bs => bs.map(b => b.disabled)")
+    check(f"{tag}步驟列：還沒選照片時 2～4 不能點", dis == [False, True, True, True], str(dis))
+    p.set_input_files("#file", str(FAKE))
+    p.wait_for_selector("#stage:not(.hidden)")
+    dis = p.eval_on_selector_all("#steps button", "bs => bs.map(b => b.disabled)")
+    check(f"{tag}步驟列：選了照片後四步都能點", dis == [False] * 4, str(dis))
+    p.click("#steps button[data-step='2']")
+    p.fill("#purpose", "")
+    p.click("#steps button[data-step='1']")
+    p.click("#steps button[data-step='4']")
+    check(f"{tag}步驟列：沒填用途直接點第 4 步，會停在第 2 步並提示",
+          p.is_visible("#step2") and p.is_visible("#purposeErr") and not p.is_visible("#step4"))
+    p.fill("#purpose", "租屋")
+    seen = []
+    for n in ("4", "1", "3", "2", "4"):
+        p.click(f"#steps button[data-step='{n}']")
+        cur = p.get_attribute("#steps li[aria-current='step']", "data-step")
+        vis = p.is_visible("#step" + n) if n != "1" else p.is_visible("#rotateRow")
+        seen.append((n, cur, vis))
+    check(f"{tag}步驟列：4→1→3→2→4 任意切換，畫面和目前步驟都對",
+          all(cur == n and vis for n, cur, vis in seen), str(seen))
+    check(f"{tag}第 4 步最後有「覺得好用？」：安裝成 App、分享給朋友",
+          p.is_visible("#enjoyBox") and p.is_visible("#shareToolBtn"))
+
+
 def run_flow(page, fake, out_path, cdp=None, shots=False, sign=False, tag=""):
     page.set_input_files("#file", str(fake))
     page.wait_for_selector("#stage:not(.hidden)")
@@ -339,12 +379,15 @@ def pwa_checks(pw, base, tmp):
     mf = cdp.send("Page.getAppManifest")
     check("Chrome 讀到 manifest、沒有解析錯誤",
           mf.get("url", "").endswith("manifest.webmanifest") and not mf.get("errors"), str(mf.get("errors")))
-    check("「安裝成 App」按鈕顯示", page.is_visible("#installBtn"))
+    check("一開始看不到「安裝成 App」「分享給朋友」（在第 4 步最後）",
+          not page.is_visible("#installBtn") and not page.is_visible("#shareToolBtn"))
+    to_step4(page)
+    check("第 4 步「安裝成 App」按鈕顯示", page.is_visible("#installBtn"))
     page.click("#shareToolBtn")
     shared = page.evaluate("window.__shared")
     check("分享給朋友：只分享網址，不帶任何檔案", shared == [f"text,title,url|{base}"], str(shared))
     check("PWA 相關資源沒有 CSP 違規", page.evaluate("window.__csp") == [], str(page.evaluate("window.__csp")))
-    page.locator("#toolBox").scroll_into_view_if_needed()
+    page.locator("#enjoyBox").scroll_into_view_if_needed()
     page.screenshot(path=str(DOCS / "v3-install.png"))
     others = [u for u in reqs if not u.startswith(base)]
     check("PWA 頁面零外部請求（只抓自己的 HTML／manifest／圖示）", others == [], str(others))
@@ -356,31 +399,129 @@ def pwa_checks(pw, base, tmp):
     c2.add_init_script("delete Navigator.prototype.share; delete Navigator.prototype.canShare;")
     p = c2.new_page()
     p.goto(base)
+    to_step4(p)
     p.click("#shareToolBtn")
     note = wait_text(p, "#shareNote", lambda t: bool(t), tries=30)
     clip = p.evaluate("navigator.clipboard.readText()")
     check("不支援分享時改成複製網址", note == "已複製網址" and clip == base, f"{note} / {clip}")
     c2.close()
 
-    # iPhone Safari：沒有安裝 API，按鈕顯示「按分享 → 加入主畫面」
-    ios_ua = ("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 "
-              "(KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1")
-    c3 = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=3, is_mobile=True,
-                       has_touch=True, user_agent=ios_ua)
-    p = c3.new_page()
-    p.goto(base)
-    p.click("#installBtn")
-    check("iOS：按「安裝成 App」顯示加入主畫面說明", p.is_visible("#iosGuide") and "加入主畫面" in p.inner_text("#iosGuide"))
-    p.locator("#toolBox").scroll_into_view_if_needed()
-    p.screenshot(path=str(DOCS / "v3-ios-guide.png"))
-    c3.close()
+    coach_checks(b, base)
     b.close()
+
+
+# ---------- 安裝教學（依裝置顯示不同步驟） ----------
+IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS {os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) {tail}"
+UAS = {
+    "ios26": IOS.format(os="18_6", tail="Version/26.0 Mobile/15E148 Safari/604.1"),
+    "ios18": IOS.format(os="18_0", tail="Version/18.0 Mobile/15E148 Safari/604.1"),
+    "ipad": ("Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+             "Version/18.0 Mobile/15E148 Safari/604.1"),
+    "ios-chrome": IOS.format(os="18_0", tail="CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1"),
+    "ios-line": IOS.format(os="18_6", tail="Mobile/15E148 Safari Line/15.19.0"),
+    "android-chrome": ("Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) "
+                       "Chrome/131.0.0.0 Mobile Safari/537.36"),
+    "samsung": ("Mozilla/5.0 (Linux; Android 15; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) "
+                "SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36"),
+    "android-ig": ("Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) "
+                   "Chrome/131.0.0.0 Mobile Safari/537.36 Instagram 350.0.0.0"),
+}
+
+
+def coach_steps(p):
+    """依序讀出每一步：(文字, 箭頭位置)。"""
+    out = []
+    while True:
+        cls = p.get_attribute("#coachArrow", "class") or ""
+        arrow = "" if "hidden" in cls else cls.replace("coach-arrow", "").strip()
+        out.append((p.inner_text("#coachText"), arrow))
+        if p.inner_text("#coachNext") == "知道了":
+            return out
+        p.click("#coachNext")
+
+
+def coach_checks(b, base):
+    for key, ua in UAS.items():
+        mobile = {"viewport": {"width": 390, "height": 844}, "device_scale_factor": 3, "is_mobile": True,
+                  "has_touch": True, "user_agent": ua}
+        if key == "ipad":
+            mobile["viewport"] = {"width": 820, "height": 1180}
+        c = b.new_context(**mobile)
+        c.add_init_script(VIOLATION_HOOK)
+        p = c.new_page()
+        p.goto(base)
+        if key == "ios26":
+            step_nav_checks(p, tag="［ios26］")
+        else:
+            to_step4(p)
+        p.click("#safe > summary")
+        check(f"［{key}］「為什麼可以放心」裡：手機不顯示下載鈕，改顯示「只有電腦能用」",
+              not p.is_visible("#selfDl") and p.is_visible("#selfDlMobile") and "只有電腦" in p.inner_text("#selfDlMobile"))
+        p.click("#safe > summary")
+        p.click("#installBtn")
+        check(f"［{key}］按「安裝成 App」打開教學圖層", p.is_visible("#coach") and p.is_visible("#coachCard"))
+        if key == "ios26":
+            p.screenshot(path=str(DOCS / "v4-ios26-step1.png"))
+        if key == "ios-line":
+            p.screenshot(path=str(DOCS / "v4-line.png"))
+            href = p.get_attribute("#coachLine", "href")
+            check("［LINE］有「用 Safari 開啟」按鈕，網址帶 openExternalBrowser=1",
+                  p.is_visible("#coachLine") and href == "/?openExternalBrowser=1", str(href))
+        if key == "android-chrome":
+            p.screenshot(path=str(DOCS / "v4-android-step1.png"))
+        steps = coach_steps(p)
+        if key == "ios26":
+            p.screenshot(path=str(DOCS / "v4-ios26-last.png"))
+        texts = " / ".join(t for t, _ in steps)
+        arrows = [a for _, a in steps]
+        expect = {
+            "ios26": (4, "br", ["⋯", "分享", "加入主畫面", "以網頁 App 打開"]),
+            "ios18": (3, "bc", ["分享", "加入主畫面", "加入"]),
+            "ipad": (3, "tr", ["分享", "加入主畫面"]),
+            "ios-chrome": (3, "tr", ["網址列右邊", "分享", "加入主畫面"]),
+            "ios-line": (2, "", ["LINE", "安裝成 App"]),
+            "android-chrome": (3, "tr", ["⋮", "安裝應用程式", "加到主畫面"]),
+            "samsung": (3, "br", ["≡", "新增頁面至", "主畫面"]),
+            "android-ig": (4, "", ["Instagram", "用瀏覽器開啟", "安裝成 App"]),
+        }[key]
+        check(f"［{key}］步驟數、第一步箭頭位置、內容正確",
+              len(steps) == expect[0] and arrows[0] == expect[1] and all(w in texts for w in expect[2]),
+              f"{len(steps)} {arrows} {texts}")
+        check(f"［{key}］最後一步按「知道了」關閉、恢復捲動",
+              (p.click("#coachNext") or True) and not p.is_visible("#coach") and not p.is_visible("#coachArrow")
+              and "coach-open" not in (p.get_attribute("body", "class") or ""))
+        p.click("#installBtn")
+        p.keyboard.press("Escape")
+        esc_ok = not p.is_visible("#coach")
+        p.click("#installBtn")
+        p.mouse.click(5, 420)            # 點卡片外面
+        check(f"［{key}］Esc、點外面都能關掉", esc_ok and not p.is_visible("#coach"))
+        check(f"［{key}］沒有 CSP 違規", p.evaluate("window.__csp") == [], str(p.evaluate("window.__csp")))
+        c.close()
+
+    # 電腦：顯示「下載整個工具」，沒有安裝 API 時顯示文字說明、不跳圖層
+    c = b.new_context(viewport={"width": 1280, "height": 900})
+    p = c.new_page()
+    p.goto(base)
+    check("［電腦］一開始看不到下載鈕（收在「為什麼可以放心」裡）", not p.is_visible("#selfDl"))
+    p.click("#safe > summary")
+    check("［電腦］展開後顯示「下載整個工具（電腦版）」、指向自己",
+          p.is_visible("#selfDl") and p.get_attribute("#selfDl", "href") == "/" and not p.is_visible("#selfDlMobile"))
+    p.locator("#selfDlBox").scroll_into_view_if_needed()
+    p.screenshot(path=str(DOCS / "v4-desktop-download.png"))
+    to_step4(p)
+    p.click("#installBtn")
+    check("［電腦］沒有安裝 API 時顯示文字說明、不開教學圖層",
+          not p.is_visible("#coach") and p.is_visible("#installTip"))
+    c.close()
 
 
 def main():
     tmp = pathlib.Path(tempfile.mkdtemp())
     fake = tmp / "fake_id.jpg"
     subprocess.run([sys.executable, str(ROOT / "tests" / "make_fake_id.py"), str(fake)], check=True)
+    global FAKE
+    FAKE = fake
     Image.open(fake).save(DOCS / "test-input-fake-id.jpg", quality=85)
 
     r = subprocess.run([sys.executable, str(ROOT / "tools" / "update_csp.py"), "--check"])
@@ -492,8 +633,7 @@ def main():
             check("外部伺服器收到 0 個請求（fetch / beacon / 圖片都被擋）", hits == [],
                   f"hits={hits} violations={viol}")
             evil.shutdown()
-            href = page.get_attribute("#selfDl", "href")
-            check("「下載整個工具」按鈕在最上層可見、指向自己", href == "/" and page.is_visible("#selfDl"), str(href))
+            check("手機上不顯示「下載整個工具」", not page.is_visible("#selfDl"))
             ctx.close()
 
             # ---- PWA ----
