@@ -1,5 +1,7 @@
 # 證件照浮水印（id-watermark）
 
+**線上使用：<https://watermark.alphacurve.io>**（照片全程在你的瀏覽器裡處理，不會上傳）
+
 免費的證件照浮水印工具。**照片全程在你的瀏覽器裡處理，這個網頁沒有上傳功能。**
 
 1. 選照片 → 2. 打上「僅供○○申請使用＋日期＋追蹤碼」斜向滿版浮水印 → 3. 用全黑色塊遮住用不到的欄位 → 4. 下載 JPG／PNG（或直接分享到 LINE）
@@ -137,6 +139,8 @@ npx wrangler pages deploy public --project-name id-watermark
 | 項目 | 費用 |
 |---|---|
 | Pages 靜態網站、`*.pages.dev` 網址、HTTPS | 免費 |
+
+> 綁自訂網域時，`_headers` 已加 `Cache-Control: no-transform`，避免 Cloudflare 在網域層級開的功能（Bot Fight Mode JS 偵測、Web Analytics、Email Obfuscation 等）改寫或注入 HTML。
 | 靜態檔案流量、請求數 | 免費方案不限 |
 | 部署次數 | 免費方案每月 500 次，夠用 |
 | 自訂網域（例如 `xxx.com`） | 要另外買網域，約每年 US$10 上下；**不需要** |
