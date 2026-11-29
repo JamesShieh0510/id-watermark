@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NFDFWI55qDg9+aw2cSlloA7DQYYoTFunM1zrH02m5Co='; style-src 'sha256-e+6ZmNaJ7SMK1uBBJld/bE0TDkpwnpLLcDoE6uMz7v0='; img-src blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NFDFWI55qDg9+aw2cSlloA7DQYYoTFunM1zrH02m5Co='; style-src 'sha256-JiwOPZUZlmJiGVX4UAk4+UNUPKsr+zcYDaJA6cSKd2E='; img-src blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0e13">
@@ -130,6 +130,10 @@ details { background: var(--panel); border: 1px solid var(--line); border-radius
 summary { cursor: pointer; font-weight: 700; font-size: 19px; padding: 12px 0; min-height: 48px; }
 details[open] summary { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
 details > :last-child { margin-bottom: 14px; }
+details.more { background: transparent; border: 0; padding: 0; margin: 10px 0 0; }
+details.more summary { font-size: 16px; font-weight: 600; color: var(--muted); min-height: 44px; padding: 10px 0; }
+details.more[open] summary { border-bottom: 0; margin-bottom: 0; }
+.trust .why { color: var(--accent); font-size: 15px; margin-left: 8px; }
 code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; background: #0b1118; padding: 1px 6px; border-radius: 6px; word-break: break-all; }
 
 footer { text-align: center; color: var(--muted); font-size: 15px; margin-top: 24px; }
@@ -142,12 +146,11 @@ footer a { font-weight: 700; }
   <header>
     <span class="tag">資安小工具</span>
     <h1>證件照浮水印</h1>
-    <p class="sub">傳證件照之前，先打上「僅供○○申請使用」和日期，再把用不到的資料遮掉。</p>
+    <p class="sub">傳證件之前，先蓋上「僅供○○使用」。</p>
   </header>
 
   <section class="trust" aria-label="安全說明">
-    <p class="long"><strong>照片全程在你的手機裡處理，不會上傳。</strong>這個網頁沒有上傳功能，也被瀏覽器的安全規則禁止對外連線。</p>
-    <p class="plane long">不放心？<strong>先打開網頁，再開飛航模式</strong>，照樣能用，就證明照片沒有傳出去。</p>
+    <p class="long"><strong>🔒 照片只在你手機裡處理，不會上傳。</strong><a class="why" href="#safe">為什麼？</a></p>
     <span class="status" id="netStatus"><span class="dot" id="netDot"></span><span id="netText">偵測網路狀態中…</span></span>
   </section>
 
@@ -162,7 +165,7 @@ footer a { font-weight: 700; }
   <section class="panel picker" id="step1">
     <h2>1. 選一張證件照片</h2>
     <label for="file" class="btn primary" id="pickBtn">選照片</label>
-    <p class="note">照片會重新繪製一次，<b>拍攝地點（GPS）、手機型號、拍攝時間等隱藏資訊會一併去除</b>。</p>
+    <p class="note">會順便去除拍攝地點（GPS）等隱藏資訊。</p>
     <p class="err hidden" id="loadErr"></p>
   </section>
 
@@ -185,9 +188,11 @@ footer a { font-weight: 700; }
     <label class="field" for="purpose">這張照片要給誰、做什麼用？</label>
     <input type="text" id="purpose" maxlength="24" placeholder="例如：中華電信門號、租屋" autocomplete="off" enterkeyhint="done">
     <p class="err hidden" id="purposeErr">請先填用途，浮水印才有意義。</p>
+    <div class="preview-text" id="wmPreview" aria-live="polite"></div>
+    <details class="more" id="wmMore">
+    <summary>調整日期、濃淡、顏色</summary>
     <label class="field" for="date">日期 <small>（預設今天）</small></label>
     <input type="date" id="date">
-    <div class="preview-text" id="wmPreview" aria-live="polite"></div>
 
     <label class="field" for="opacity">濃淡 <small id="opacityVal"></small></label>
     <input type="range" id="opacity" min="15" max="80" step="5" value="40">
@@ -207,7 +212,7 @@ footer a { font-weight: 700; }
       <button class="chip" type="button" data-v="black" aria-pressed="false"><span class="swatch sw-black"></span>黑</button>
       <button class="chip" type="button" data-v="white" aria-pressed="false"><span class="swatch sw-white"></span>白</button>
     </div>
-    <p class="note">浮水印會斜斜地鋪滿整張照片，別人很難裁掉。</p>
+    </details>
     <div class="row">
       <button class="btn small" id="back1" type="button">上一步</button>
       <button class="btn primary small" id="to3" type="button">下一步</button>
@@ -217,12 +222,8 @@ footer a { font-weight: 700; }
   <!-- 步驟 3 -->
   <section class="panel hidden" id="step3">
     <h2>3. 遮住用不到的資料</h2>
-    <p>在照片上<b>用手指按住拖曳</b>，框起來的地方會塗成<b>全黑</b>。</p>
-    <ul class="tight note">
-      <li>對方沒要求的欄位就遮起來，例如：出生地、父母配偶姓名、地址、條碼。</li>
-      <li>用的是全黑色塊，不是模糊，沒辦法被「還原」。</li>
-      <li>不需要遮也可以直接下一步。</li>
-    </ul>
+    <p>在照片上<b>用手指拖曳</b>，框起來的地方會塗黑。</p>
+    <p class="note">對方沒要求的就遮掉，例如地址、條碼。不用遮也可以直接下一步。</p>
     <p>已遮住 <span class="mask-count" id="maskCount">0</span> 個地方</p>
     <div class="row">
       <button class="btn small" id="undoMask" type="button">復原上一個</button>
@@ -237,35 +238,34 @@ footer a { font-weight: 700; }
   <!-- 步驟 4 -->
   <section class="panel hidden" id="step4">
     <h2>4. 下載</h2>
-    <p class="field">檔案格式</p>
+    <div class="row"><button class="btn primary" id="downloadBtn" type="button">下載照片</button></div>
+    <div class="row hidden" id="shareRow"><button class="btn" id="shareBtn" type="button">直接分享（LINE 等）</button></div>
+    <p class="note ok hidden" id="doneNote">完成！傳出去之後，記得按「清除照片」。</p>
+    <details class="more">
+    <summary>檔案格式</summary>
     <div class="chips" id="format" role="group" aria-label="檔案格式">
       <button class="chip" type="button" data-v="jpg" aria-pressed="true">JPG（檔案小，建議）</button>
       <button class="chip" type="button" data-v="png" aria-pressed="false">PNG（畫質最好）</button>
     </div>
-    <div class="row"><button class="btn primary" id="downloadBtn" type="button">下載照片</button></div>
-    <div class="row hidden" id="shareRow"><button class="btn" id="shareBtn" type="button">直接分享（LINE 等）</button></div>
-    <p class="note ok hidden" id="doneNote">完成。傳出去之後，記得按下面的「清除照片」。</p>
-    <p class="note">下載的照片已經去除 GPS 等隱藏資訊。</p>
+    </details>
     <div class="row"><button class="btn small" id="back3" type="button">上一步</button></div>
   </section>
 
   <section class="panel hidden" id="clearRow">
     <button class="btn danger" id="clearBtn" type="button">清除照片（用完請按）</button>
-    <p class="note">會把照片從這個網頁的記憶體移除。這個網頁本來就不會把照片存下來。</p>
   </section>
 
-  <details id="privacy">
-    <summary>隱私說明（白話版）</summary>
+  <details id="safe">
+    <summary>🔒 為什麼可以放心？</summary>
+    <p><b>最簡單的驗證：</b>打開網頁後開飛航模式，照樣能用，就證明照片沒有傳出去。</p>
     <ul class="tight">
       <li><b>不上傳：</b>照片只在你自己的瀏覽器裡處理，這個網頁沒有伺服器程式，也沒有上傳功能。</li>
       <li><b>不儲存：</b>不存進資料庫、不存進瀏覽器的儲存空間。關掉網頁或按「清除照片」就沒了。</li>
       <li><b>不收集：</b>沒有會員、沒有 cookie、沒有追蹤分析、沒有廣告、沒有第三方程式和字型。</li>
       <li><b>誠實說明：</b>網站主機（Cloudflare）跟所有網站一樣，會有「有人打開這個網頁」的基本連線紀錄（例如 IP、時間），但照片不會經過它，它碰不到。</li>
     </ul>
-  </details>
-
-  <details id="verify">
-    <summary>如何自己驗證「真的沒上傳」</summary>
+    <details class="more" id="verify">
+    <summary>懂技術？更多驗證方法</summary>
     <h3>方法一：飛航模式（最簡單）</h3>
     <p>打開這個網頁 → 開飛航模式（Wi-Fi 也關掉）→ 照常選照片、打浮水印、下載。全部都能完成，代表根本不需要網路。</p>
     <h3>方法二：下載這個網頁，離線使用</h3>
@@ -275,6 +275,7 @@ footer a { font-weight: 700; }
     <p>電腦瀏覽器按 <code>F12</code> → 選「Network／網路」分頁 → 處理照片。除了一開始載入網頁本身，不會出現任何新的連線。</p>
     <h3>方法四：看原始碼</h3>
     <p>在網頁上按右鍵「檢視網頁原始碼」，所有程式都在裡面，沒有外部程式。開頭的安全規則 <code>connect-src 'none'</code> 讓瀏覽器拒絕這個網頁的所有對外連線，就算程式想傳也傳不出去。</p>
+  </details>
   </details>
 
   <footer>
