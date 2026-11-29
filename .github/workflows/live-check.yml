@@ -1,0 +1,49 @@
+# 每小時下載一次線上網頁，比對跟原始碼是不是一模一樣，並記錄線上的安全標頭。
+# 結果放在 live-check 分支（每次覆蓋成一個 commit）：LIVE-CHECK.md、live-check.json
+# 不一致時這次執行會失敗，GitHub 會寄通知給 repo 擁有者。
+name: live-check
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: 比對線上檔案
+        id: check
+        continue-on-error: true
+        run: python3 tools/live_check.py "$RUNNER_TEMP/out"
+
+      - name: 公開結果到 live-check 分支
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          git init -q -b live-check
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add LIVE-CHECK.md live-check.json
+          git commit -q -m "線上檔案自動檢查 $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" live-check
+
+      - name: 不一致就讓這次執行失敗
+        if: steps.check.outcome != 'success'
+        run: |
+          cat "$RUNNER_TEMP/out/LIVE-CHECK.md"
+          exit 1

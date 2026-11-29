@@ -67,9 +67,11 @@
 
 這個工具沒有 Service Worker，每次打開網站都是用 Cloudflare 當下給的檔案。想確認線上版本跟這裡的原始碼一模一樣，可以比對 SHA-256：
 
-- 目前 `public/watermark/index.html` 的 SHA-256：<!-- index-sha256 -->`e4fbf1a5d35112c1cf6f0134cb8f4ea764b06b7322b4b8e4143d9f3ac97e3c75`<!-- /index-sha256 -->
+- 目前 `public/watermark/index.html` 的 SHA-256：<!-- index-sha256 -->`2047a65ebbe629531311ebdd1ac0103906af9a2e1a11781f8ac035083451b471`<!-- /index-sha256 -->
 - 自己算線上版本：`curl -s https://tools.alphacurve.io/watermark/ | shasum -a 256`
 - 或跟 GitHub 上的檔案比：`curl -s https://raw.githubusercontent.com/JamesShieh0510/id-watermark/main/public/watermark/index.html | shasum -a 256`
+
+GitHub Actions 每小時自動做一次這個比對，並記錄線上實際的安全標頭，結果在 [`live-check` 分支的 LIVE-CHECK.md](https://github.com/JamesShieh0510/id-watermark/blob/live-check/LIVE-CHECK.md)（機器可讀版：`live-check.json`）。比對不一致時，那次排程會失敗。
 
 三個值要一樣。更保險的做法是用「下載整個工具」存一份到電腦，之後都用那份。這個 hash 由 `tools/update_csp.py` 在每次改 `index.html` 時自動更新。
 
@@ -104,7 +106,7 @@
 | 疑慮 | 怎麼回答 |
 |---|---|
 | 照片會不會傳到伺服器？ | 沒有伺服器程式。照片用 Canvas 在瀏覽器裡畫，程式裡沒有任何上傳、`fetch`、`XMLHttpRequest`。 |
-| 程式說沒有，但會不會偷偷加？ | 內容安全政策（CSP）寫死 `connect-src 'none'`、`img-src 'self' blob: data:`（`'self'` 只為了 App 圖示）、`form-action 'none'`：瀏覽器會拒絕這個網頁的所有對外連線，不是「承諾不傳」而是「傳不出去」。同時放在 HTTP 標頭（`public/_headers`）和 `<meta>`。 |
+| 程式說沒有，但會不會偷偷加？ | 內容安全政策（CSP）寫死 `connect-src 'none'`、`img-src 'self' blob: data:`（`'self'` 只為了 App 圖示：Chrome 讀 App 圖示也受這條規則管）、`form-action 'none'`：網頁程式主動發出的連線（fetch、圖片、表單、WebSocket 等）都會被瀏覽器擋下，不是「承諾不傳」而是「程式傳不出去」。例外是使用者自己按的連結和分享。同時放在 HTTP 標頭（`public/_headers`）和 `<meta>`。 |
 | 簽章金鑰、發送紀錄存在哪？ | 不存。金鑰只在記憶體，要留就自己下載金鑰檔；發送紀錄是直接下載的 .txt。測試確認 localStorage／sessionStorage／IndexedDB 都是空的。 |
 | 第三方程式、字型、分析？ | 沒有。`default-src 'none'`，唯一的程式和樣式用 SHA-256 hash 白名單鎖住，改一個字就不會執行；字型用系統字。沒有 cookie、localStorage、分析、廣告。 |
 | 怎麼自己驗證？ | 打開網頁後開飛航模式照樣能用；或下載這個 HTML 檔斷網直接開；或用電腦 DevTools 的 Network 分頁看。 |

@@ -30,8 +30,15 @@ curl -s https://raw.githubusercontent.com/JamesShieh0510/id-watermark/main/publi
 
 兩個值一樣，代表那一次下載的線上檔案和原始碼完全相同。只能證明那一次，不能保證之後每次打開都一樣。
 
+GitHub Actions 每小時自動做一次這個比對，同時記錄線上實際送出的 HTTP 標頭（CSP、有沒有 Set-Cookie 等），結果公開：
+
+- 結果：<https://github.com/JamesShieh0510/id-watermark/blob/live-check/LIVE-CHECK.md>
+- 機器可讀版：<https://raw.githubusercontent.com/JamesShieh0510/id-watermark/live-check/live-check.json>
+- 執行紀錄：<https://github.com/JamesShieh0510/id-watermark/actions/workflows/live-check.yml>
+- 檢查程式：`tools/live_check.py`、`.github/workflows/live-check.yml`
+
 ## 檢查不到的部分
 
-- 只看原始碼，看不到伺服器實際送出的 HTTP 標頭，要用 `curl -sI https://tools.alphacurve.io/watermark/` 看。
+- 只看原始碼，看不到伺服器實際送出的 HTTP 標頭，要用 `curl -sI https://tools.alphacurve.io/watermark/` 看，或看上面的自動檢查結果。
 - 瀏覽器本身、瀏覽器擴充功能、手機上的其他 App，不在這個工具的控制範圍內。
 - 最直接的實測：打開網頁後開飛航模式，看工具還能不能完整使用。

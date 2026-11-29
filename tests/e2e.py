@@ -174,6 +174,9 @@ def step_nav_checks(p, tag=""):
     check(f"{tag}按「處理下一張」回到第 1 步選照片", p.is_visible("#step1") and p.is_visible("#pickBtn"))
     p.set_input_files("#file", str(FAKE))
     p.wait_for_selector("#stage:not(.hidden)")
+    p.click("#steps button[data-step='2']")
+    check(f"{tag}處理下一張時，上一張的用途已經清掉", p.input_value("#purpose") == "")
+    p.fill("#purpose", "租屋")
     p.click("#steps button[data-step='5']")
 
 
@@ -539,6 +542,7 @@ def pwa_checks(pw, base, tmp):
     step2_layout_checks(b, base)
     safe_section_checks(b, base)
     zoom_checks(b, base)
+    clear_all_checks(b, base)
     mask_edge_checks(b, base)
     b.close()
 
@@ -642,6 +646,23 @@ def geo_checks(p, site, url, tag):
                 body = r.read().decode("utf-8")
                 check(f"{path} 可以讀取、內容正確", r.status == 200 and ctype in r.headers.get("Content-Type", "")
                       and must in body, r.headers.get("Content-Type"))
+
+
+def clear_all_checks(b, base):
+    """「清除照片」要把用途、收件人、檔案選擇、驗證畫面的狀態都清掉。"""
+    c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    p = c.new_page()
+    p.goto(base)
+    to_step4(p, purpose="租屋申請")
+    p.evaluate("document.getElementById('recipient').value = '房東'")
+    p.click("#clearBtn")
+    p.wait_for_selector("#clearedBox:not(.hidden)")
+    left = p.evaluate("""() => ['purpose', 'recipient', 'file', 'keyFile', 'vFile', 'vKeyFile', 'askText']
+        .filter(id => document.getElementById(id).value !== '')""")
+    check("清除照片：用途、收件人、所有檔案選擇欄位都清空", left == [], str(left))
+    check("清除照片：驗證畫面的結果也清掉", p.evaluate("document.getElementById('vInfo').childElementCount") == 0
+          and not p.is_visible("#vOut"))
+    c.close()
 
 
 def hub_checks(b, site, base):
@@ -956,6 +977,10 @@ def main():
         check(f"{name} CSP 仍是 connect-src 'none'、worker-src 'none'",
               "connect-src 'none'" in text and "worker-src 'none'" in text and "unsafe-" not in text)
     check("沒有外部程式／CDN", not re.search(r"<script[^>]+src=|<link[^>]+stylesheet", html))
+    tool_csp = [l for l in hdr.split("/watermark/*", 1)[1].splitlines() if "Content-Security-Policy" in l][0]
+    check("工具頁 CSP 的圖片只允許同網域與本機資料（img-src 'self' blob: data:）",
+          "img-src 'self' blob: data:;" in tool_csp and "img-src 'self' blob: data:;" in html)
+    check("說明沒有「所有對外連線」這種過度的說法", "所有對外連線" not in html)
 
     port = free_port()
     server = subprocess.Popen([sys.executable, str(ROOT / "tools" / "serve.py"), str(port)],
