@@ -594,6 +594,19 @@ def ai_button_checks(p, li):
               and "noreferrer" in a.get_attribute("rel"))
         check(f"{sel}：有 logo（內嵌 SVG，不連外）", a.locator("svg path").count() == 1
               and a.locator("img").count() == 0)
+    # 「複製問題」：複製的內容跟連結裡的問題一樣
+    gpt_q = parse_qs(urlsplit(p.get_attribute("#askGpt", "href")).query)["q"][0]
+    p.evaluate("() => { window.__copied = null; navigator.clipboard.writeText = t => { window.__copied = t; return Promise.resolve(); }; }")
+    p.click("#askCopy")
+    p.wait_for_function("document.getElementById('askCopyNote').textContent.length > 0")
+    check("「複製問題」複製的內容跟連結裡的問題一樣", p.evaluate("window.__copied") == gpt_q
+          and "已複製" in p.inner_text("#askCopyNote"))
+    p.evaluate("() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); }")
+    p.click("#askCopy")
+    p.wait_for_selector("#askText:not(.hidden)")
+    check("不能自動複製時，顯示問題讓使用者自己複製", p.input_value("#askText") == gpt_q
+          and "長按" in p.inner_text("#askCopyNote"))
+    check("說明 Claude 會先顯示安全提醒", "安全提醒" in li.inner_text() and "複製問題" in li.inner_text())
     # 填了用途之後，連結也不會變（沒有帶入使用者資料）
     before = p.get_attribute("#askGpt", "href")
     p.evaluate("document.getElementById('purpose').value = '租屋申請 王小明'")
