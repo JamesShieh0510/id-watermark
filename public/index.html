@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NFDFWI55qDg9+aw2cSlloA7DQYYoTFunM1zrH02m5Co='; style-src 'sha256-e+6ZmNaJ7SMK1uBBJld/bE0TDkpwnpLLcDoE6uMz7v0='; img-src blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0e13">
+<meta name="description" content="免費證件照浮水印工具。照片全程在你的手機裡處理，這個網頁沒有上傳功能。">
+<title>證件照浮水印</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0e13'/%3E%3Crect x='12' y='18' width='40' height='28' rx='4' fill='none' stroke='%233ef0c0' stroke-width='4'/%3E%3Cpath d='M14 44 L50 20' stroke='%23ff5a6a' stroke-width='4'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #0a0e13;
+  --panel: #121922;
+  --panel-2: #18212c;
+  --line: #263241;
+  --text: #e8eef5;
+  --muted: #9aa8b8;
+  --accent: #3ef0c0;
+  --accent-ink: #04241c;
+  --danger: #ff5a6a;
+  --warn: #ffc857;
+  --radius: 14px;
+  --font: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  background-image: radial-gradient(ellipse at top, #13202b 0%, var(--bg) 60%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1.6;
+}
+main { max-width: 640px; margin: 0 auto; padding: 16px 16px 48px; }
+h1 { font-size: 28px; line-height: 1.3; margin: 8px 0 4px; letter-spacing: 0.02em; }
+h2 { font-size: 21px; margin: 0 0 8px; }
+h3 { font-size: 18px; margin: 16px 0 4px; }
+p { margin: 6px 0; }
+a { color: var(--accent); }
+.tag { display: inline-block; font-size: 13px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 1px 10px; letter-spacing: 0.08em; }
+.sub { color: var(--muted); margin: 0 0 12px; }
+
+.trust {
+  border: 1px solid #1f5c4c;
+  background: linear-gradient(180deg, #0f2a24, #0d1d1b);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin: 12px 0 16px;
+}
+.trust strong { color: var(--accent); }
+.trust .plane { margin-top: 8px; padding-top: 8px; border-top: 1px dashed #1f5c4c; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--muted); margin-top: 6px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); display: inline-block; }
+.dot.on { background: var(--warn); }
+.dot.off { background: var(--accent); }
+
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; list-style: none; padding: 0; margin: 0 0 12px; counter-reset: s; }
+.steps li { text-align: center; font-size: 14px; color: var(--muted); padding: 8px 2px; border-radius: 10px; background: var(--panel); border: 1px solid var(--line); line-height: 1.3; }
+.steps li b { display: block; font-size: 20px; }
+.steps li.now { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.steps li.done { color: var(--accent); border-color: #1f5c4c; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin: 0 0 14px; }
+.hidden { display: none !important; }
+/* 選好照片後把頁首縮小，讓照片和按鈕在第一屏 */
+body.has-photo .sub, body.has-photo .trust .long { display: none; }
+body.has-photo h1 { font-size: 22px; }
+body.has-photo .trust { padding: 8px 14px; margin: 8px 0 10px; }
+body.has-photo .trust .status { margin-top: 0; }
+.stage.sticky { position: sticky; top: 0; z-index: 2; box-shadow: 0 8px 18px #000a; }
+
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 58px; padding: 12px 16px;
+  font: inherit; font-size: 19px; font-weight: 700;
+  border-radius: 12px; border: 2px solid var(--line);
+  background: var(--panel-2); color: var(--text); cursor: pointer;
+  text-decoration: none; text-align: center;
+}
+.btn:focus-visible, input:focus-visible, .chip:focus-visible { outline: 3px solid var(--warn); outline-offset: 2px; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.danger { background: transparent; color: var(--danger); border-color: var(--danger); }
+.btn[disabled] { opacity: 0.45; cursor: not-allowed; }
+.row { display: flex; gap: 10px; margin-top: 12px; }
+.row > * { flex: 1; }
+.btn.small { min-height: 48px; font-size: 17px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.picker label.btn { min-height: 72px; font-size: 21px; }
+
+.stage { position: relative; background: #05080b; border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; margin: 0 0 14px; }
+.stage canvas { display: block; width: 100%; height: auto; border-radius: 8px; background: #05080b; }
+.stage canvas.drawing { touch-action: none; cursor: crosshair; outline: 2px dashed var(--warn); outline-offset: -2px; }
+.stage .hint { font-size: 15px; color: var(--muted); text-align: center; margin: 6px 0 0; }
+
+label.field { display: block; font-weight: 700; margin: 14px 0 6px; }
+label.field small { font-weight: 400; color: var(--muted); }
+input[type=text], input[type=date] {
+  width: 100%; min-height: 54px; font: inherit; font-size: 19px;
+  padding: 10px 12px; border-radius: 10px; border: 2px solid var(--line);
+  background: #0b1118; color: var(--text);
+}
+input.bad { border-color: var(--danger); }
+.err { color: var(--danger); font-size: 16px; margin: 6px 0 0; }
+.preview-text { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #0b1118; border: 1px dashed var(--line); font-weight: 700; word-break: break-all; }
+input[type=range] { width: 100%; height: 36px; accent-color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  min-height: 48px; min-width: 64px; padding: 6px 14px; font: inherit; font-size: 17px;
+  border-radius: 999px; border: 2px solid var(--line); background: var(--panel-2); color: var(--text); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.chip[aria-pressed=true] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.swatch { width: 18px; height: 18px; border-radius: 50%; border: 1px solid #fff5; display: inline-block; }
+.sw-red { background: #e0102f; } .sw-gray { background: #8a8a8a; } .sw-blue { background: #1565c0; } .sw-black { background: #000; } .sw-white { background: #fff; }
+
+.note { font-size: 16px; color: var(--muted); }
+.note.ok { color: var(--accent); }
+.mask-count { font-weight: 700; color: var(--warn); }
+ul.tight { margin: 6px 0; padding-left: 22px; }
+ul.tight li { margin: 4px 0; }
+
+details { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 16px; margin: 0 0 12px; }
+summary { cursor: pointer; font-weight: 700; font-size: 19px; padding: 12px 0; min-height: 48px; }
+details[open] summary { border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+details > :last-child { margin-bottom: 14px; }
+code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 15px; background: #0b1118; padding: 1px 6px; border-radius: 6px; word-break: break-all; }
+
+footer { text-align: center; color: var(--muted); font-size: 15px; margin-top: 24px; }
+footer a { font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <input type="file" id="file" class="visually-hidden" accept="image/*" aria-label="選擇照片">
+  <header>
+    <span class="tag">資安小工具</span>
+    <h1>證件照浮水印</h1>
+    <p class="sub">傳證件照之前，先打上「僅供○○申請使用」和日期，再把用不到的資料遮掉。</p>
+  </header>
+
+  <section class="trust" aria-label="安全說明">
+    <p class="long"><strong>照片全程在你的手機裡處理，不會上傳。</strong>這個網頁沒有上傳功能，也被瀏覽器的安全規則禁止對外連線。</p>
+    <p class="plane long">不放心？<strong>先打開網頁，再開飛航模式</strong>，照樣能用，就證明照片沒有傳出去。</p>
+    <span class="status" id="netStatus"><span class="dot" id="netDot"></span><span id="netText">偵測網路狀態中…</span></span>
+  </section>
+
+  <ol class="steps" id="steps" aria-label="步驟">
+    <li data-step="1" class="now"><b>1</b>選照片</li>
+    <li data-step="2"><b>2</b>打浮水印</li>
+    <li data-step="3"><b>3</b>遮資料</li>
+    <li data-step="4"><b>4</b>下載</li>
+  </ol>
+
+  <!-- 步驟 1 -->
+  <section class="panel picker" id="step1">
+    <h2>1. 選一張證件照片</h2>
+    <label for="file" class="btn primary" id="pickBtn">選照片</label>
+    <p class="note">照片會重新繪製一次，<b>拍攝地點（GPS）、手機型號、拍攝時間等隱藏資訊會一併去除</b>。</p>
+    <p class="err hidden" id="loadErr"></p>
+  </section>
+
+  <div class="stage hidden" id="stage">
+    <canvas id="canvas" aria-label="照片預覽"></canvas>
+    <p class="hint" id="stageHint"></p>
+  </div>
+
+  <section class="panel hidden" id="rotateRow">
+    <div class="row">
+      <button class="btn small" id="rotateBtn" type="button">轉 90°</button>
+      <button class="btn small" id="repickBtn" type="button">換一張</button>
+    </div>
+    <div class="row"><button class="btn primary" id="to2" type="button">下一步：打浮水印</button></div>
+  </section>
+
+  <!-- 步驟 2 -->
+  <section class="panel hidden" id="step2">
+    <h2>2. 打浮水印</h2>
+    <label class="field" for="purpose">這張照片要給誰、做什麼用？</label>
+    <input type="text" id="purpose" maxlength="24" placeholder="例如：中華電信門號、租屋" autocomplete="off" enterkeyhint="done">
+    <p class="err hidden" id="purposeErr">請先填用途，浮水印才有意義。</p>
+    <label class="field" for="date">日期 <small>（預設今天）</small></label>
+    <input type="date" id="date">
+    <div class="preview-text" id="wmPreview" aria-live="polite"></div>
+
+    <label class="field" for="opacity">濃淡 <small id="opacityVal"></small></label>
+    <input type="range" id="opacity" min="15" max="80" step="5" value="40">
+
+    <p class="field">密度</p>
+    <div class="chips" id="density" role="group" aria-label="密度">
+      <button class="chip" type="button" data-v="low" aria-pressed="false">疏</button>
+      <button class="chip" type="button" data-v="mid" aria-pressed="true">中</button>
+      <button class="chip" type="button" data-v="high" aria-pressed="false">密</button>
+    </div>
+
+    <p class="field">顏色</p>
+    <div class="chips" id="color" role="group" aria-label="顏色">
+      <button class="chip" type="button" data-v="red" aria-pressed="true"><span class="swatch sw-red"></span>紅</button>
+      <button class="chip" type="button" data-v="gray" aria-pressed="false"><span class="swatch sw-gray"></span>灰</button>
+      <button class="chip" type="button" data-v="blue" aria-pressed="false"><span class="swatch sw-blue"></span>藍</button>
+      <button class="chip" type="button" data-v="black" aria-pressed="false"><span class="swatch sw-black"></span>黑</button>
+      <button class="chip" type="button" data-v="white" aria-pressed="false"><span class="swatch sw-white"></span>白</button>
+    </div>
+    <p class="note">浮水印會斜斜地鋪滿整張照片，別人很難裁掉。</p>
+    <div class="row">
+      <button class="btn small" id="back1" type="button">上一步</button>
+      <button class="btn primary small" id="to3" type="button">下一步</button>
+    </div>
+  </section>
+
+  <!-- 步驟 3 -->
+  <section class="panel hidden" id="step3">
+    <h2>3. 遮住用不到的資料</h2>
+    <p>在照片上<b>用手指按住拖曳</b>，框起來的地方會塗成<b>全黑</b>。</p>
+    <ul class="tight note">
+      <li>對方沒要求的欄位就遮起來，例如：出生地、父母配偶姓名、地址、條碼。</li>
+      <li>用的是全黑色塊，不是模糊，沒辦法被「還原」。</li>
+      <li>不需要遮也可以直接下一步。</li>
+    </ul>
+    <p>已遮住 <span class="mask-count" id="maskCount">0</span> 個地方</p>
+    <div class="row">
+      <button class="btn small" id="undoMask" type="button">復原上一個</button>
+      <button class="btn small" id="clearMasks" type="button">全部取消</button>
+    </div>
+    <div class="row">
+      <button class="btn small" id="back2" type="button">上一步</button>
+      <button class="btn primary small" id="to4" type="button">下一步</button>
+    </div>
+  </section>
+
+  <!-- 步驟 4 -->
+  <section class="panel hidden" id="step4">
+    <h2>4. 下載</h2>
+    <p class="field">檔案格式</p>
+    <div class="chips" id="format" role="group" aria-label="檔案格式">
+      <button class="chip" type="button" data-v="jpg" aria-pressed="true">JPG（檔案小，建議）</button>
+      <button class="chip" type="button" data-v="png" aria-pressed="false">PNG（畫質最好）</button>
+    </div>
+    <div class="row"><button class="btn primary" id="downloadBtn" type="button">下載照片</button></div>
+    <div class="row hidden" id="shareRow"><button class="btn" id="shareBtn" type="button">直接分享（LINE 等）</button></div>
+    <p class="note ok hidden" id="doneNote">完成。傳出去之後，記得按下面的「清除照片」。</p>
+    <p class="note">下載的照片已經去除 GPS 等隱藏資訊。</p>
+    <div class="row"><button class="btn small" id="back3" type="button">上一步</button></div>
+  </section>
+
+  <section class="panel hidden" id="clearRow">
+    <button class="btn danger" id="clearBtn" type="button">清除照片（用完請按）</button>
+    <p class="note">會把照片從這個網頁的記憶體移除。這個網頁本來就不會把照片存下來。</p>
+  </section>
+
+  <details id="privacy">
+    <summary>隱私說明（白話版）</summary>
+    <ul class="tight">
+      <li><b>不上傳：</b>照片只在你自己的瀏覽器裡處理，這個網頁沒有伺服器程式，也沒有上傳功能。</li>
+      <li><b>不儲存：</b>不存進資料庫、不存進瀏覽器的儲存空間。關掉網頁或按「清除照片」就沒了。</li>
+      <li><b>不收集：</b>沒有會員、沒有 cookie、沒有追蹤分析、沒有廣告、沒有第三方程式和字型。</li>
+      <li><b>誠實說明：</b>網站主機（Cloudflare）跟所有網站一樣，會有「有人打開這個網頁」的基本連線紀錄（例如 IP、時間），但照片不會經過它，它碰不到。</li>
+    </ul>
+  </details>
+
+  <details id="verify">
+    <summary>如何自己驗證「真的沒上傳」</summary>
+    <h3>方法一：飛航模式（最簡單）</h3>
+    <p>打開這個網頁 → 開飛航模式（Wi-Fi 也關掉）→ 照常選照片、打浮水印、下載。全部都能完成，代表根本不需要網路。</p>
+    <h3>方法二：下載這個網頁，離線使用</h3>
+    <p>整個工具只有一個檔案。下載後斷網，用瀏覽器直接打開這個檔案就能用。</p>
+    <p><a class="btn small hidden" id="selfDl" download="證件照浮水印.html">下載這個工具（一個 HTML 檔）</a></p>
+    <h3>方法三：電腦開發者工具</h3>
+    <p>電腦瀏覽器按 <code>F12</code> → 選「Network／網路」分頁 → 處理照片。除了一開始載入網頁本身，不會出現任何新的連線。</p>
+    <h3>方法四：看原始碼</h3>
+    <p>在網頁上按右鍵「檢視網頁原始碼」，所有程式都在裡面，沒有外部程式。開頭的安全規則 <code>connect-src 'none'</code> 讓瀏覽器拒絕這個網頁的所有對外連線，就算程式想傳也傳不出去。</p>
+  </details>
+
+  <footer>
+    <p>免費、不用註冊、開源（MIT 授權）</p>
+    <p>做這個工具的人：<a href="https://www.instagram.com/ai.jamessh/" target="_blank" rel="noopener noreferrer">@ai.jamessh</a></p>
+  </footer>
+</main>
+<script>
+(function () {
+  'use strict';
+
+  var MAX_SIDE = 2400;            // 太大的照片先縮小，省記憶體
+  var COLORS = {
+    red:   { fill: '#e0102f', stroke: '#ffffff' },
+    gray:  { fill: '#7a7a7a', stroke: '#ffffff' },
+    blue:  { fill: '#1565c0', stroke: '#ffffff' },
+    black: { fill: '#000000', stroke: '#ffffff' },
+    white: { fill: '#ffffff', stroke: '#000000' }
+  };
+  var DENSITY = {                 // 字高（佔短邊比例）與行距倍數
+    low:  { size: 0.070, gap: 3.4 },
+    mid:  { size: 0.052, gap: 2.6 },
+    high: { size: 0.040, gap: 2.0 }
+  };
+  var FONT = '-apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var canvas = $('canvas');
+  var ctx = canvas.getContext('2d');
+
+  var state = {
+    step: 1,
+    source: null,                 // 縮放後的原圖（離屏 canvas）
+    masks: [],                    // [{x,y,w,h}]（圖片座標）
+    draft: null,
+    density: 'mid',
+    color: 'red',
+    format: 'jpg',
+    urls: []                      // 要釋放的 blob URL
+  };
+
+  // ---------- 網路狀態（讓使用者看到飛航模式生效） ----------
+  function updateNet() {
+    var on = navigator.onLine;
+    $('netDot').className = 'dot ' + (on ? 'on' : 'off');
+    $('netText').textContent = on
+      ? '目前有網路（可以關掉再用，照樣能處理）'
+      : '目前離線：照片一定傳不出去';
+  }
+  window.addEventListener('online', updateNet);
+  window.addEventListener('offline', updateNet);
+  updateNet();
+
+  // ---------- 日期 ----------
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function todayISO() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function dateLabel() {
+    var v = $('date').value || todayISO();
+    return v.replace(/-/g, '/');
+  }
+  $('date').value = todayISO();
+
+  function wmText() {
+    // 使用者自己打了「申請」「使用」就不要重複
+    var p = $('purpose').value.trim().replace(/^僅供/, '').replace(/(申請)?使用$|申請$/, '');
+    return '僅供' + (p || '＿＿＿') + '申請使用 ' + dateLabel();
+  }
+
+  // ---------- 步驟切換 ----------
+  function show(id, yes) { $(id).classList.toggle('hidden', !yes); }
+  function goStep(n) {
+    state.step = n;
+    var loaded = !!state.source;
+    show('step1', n === 1 && !loaded);
+    show('rotateRow', n === 1 && loaded);
+    show('stage', loaded);
+    show('step2', n === 2);
+    show('step3', n === 3);
+    show('step4', n === 4);
+    show('clearRow', loaded);
+    canvas.classList.toggle('drawing', n === 3);
+    $('stage').classList.toggle('sticky', n === 2);
+    document.body.classList.toggle('has-photo', loaded);
+    $('stageHint').textContent = n === 3 ? '在照片上按住拖曳，框出要塗黑的地方' : '';
+    var lis = $('steps').children;
+    for (var i = 0; i < lis.length; i++) {
+      var s = i + 1;
+      lis[i].className = s === n ? 'now' : (s < n ? 'done' : '');
+      if (s === n) lis[i].setAttribute('aria-current', 'step'); else lis[i].removeAttribute('aria-current');
+    }
+    if (n === 4) { show('doneNote', false); }
+    render();
+    if (loaded) $('steps').scrollIntoView({ block: 'start' });
+    else window.scrollTo(0, 0);
+  }
+
+  // ---------- 讀取照片 ----------
+  function loadErr(msg) {
+    $('loadErr').textContent = msg;
+    show('loadErr', !!msg);
+  }
+
+  function decode(file) {
+    if (window.createImageBitmap) {
+      // 預設會依照 EXIF 方向轉正
+      return createImageBitmap(file, { imageOrientation: 'from-image' })
+        .catch(function () { return createImageBitmap(file); })
+        .catch(function () { return decodeWithImg(file); });
+    }
+    return decodeWithImg(file);
+  }
+  function decodeWithImg(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      img.src = url;
+    });
+  }
+
+  $('file').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    loadErr('');
+    decode(f).then(function (img) {
+      var w = img.width, h = img.height;
+      var scale = Math.min(1, MAX_SIDE / Math.max(w, h));
+      var src = document.createElement('canvas');
+      src.width = Math.round(w * scale);
+      src.height = Math.round(h * scale);
+      src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
+      if (img.close) img.close();
+      setSource(src);
+      $('file').value = '';
+      goStep(1);
+    }).catch(function () {
+      $('file').value = '';
+      loadErr('這張照片讀不出來。請換一張 JPG 或 PNG，或用手機截圖後再選。');
+    });
+  });
+
+  function setSource(src) {
+    wipeCanvas(state.source);
+    state.source = src;
+    state.masks = [];
+    state.draft = null;
+    canvas.width = src.width;
+    canvas.height = src.height;
+    updateMaskCount();
+  }
+
+  $('rotateBtn').addEventListener('click', function () {
+    var s = state.source; if (!s) return;
+    var r = document.createElement('canvas');
+    r.width = s.height; r.height = s.width;
+    var c = r.getContext('2d');
+    c.translate(r.width, 0);
+    c.rotate(Math.PI / 2);
+    c.drawImage(s, 0, 0);
+    setSource(r);
+    render();
+  });
+  $('repickBtn').addEventListener('click', function () { $('file').click(); });
+
+  // ---------- 繪製 ----------
+  function drawWatermark(c, w, h) {
+    var d = DENSITY[state.density];
+    var col = COLORS[state.color];
+    var size = Math.max(14, Math.round(Math.min(w, h) * d.size));
+    var text = wmText();
+    c.save();
+    c.font = '700 ' + size + 'px ' + FONT;
+    c.textBaseline = 'middle';
+    c.lineJoin = 'round';
+    var tw = c.measureText(text).width;
+    var gapX = size * 2.2;
+    var gapY = size * d.gap;
+    var diag = Math.sqrt(w * w + h * h);
+    c.translate(w / 2, h / 2);
+    c.rotate(-Math.PI / 6);       // 斜 30 度
+    c.globalAlpha = Number($('opacity').value) / 100;
+    c.fillStyle = col.fill;
+    c.strokeStyle = col.stroke;
+    c.lineWidth = Math.max(1, size * 0.06);
+    var row = 0;
+    for (var y = -diag / 2; y <= diag / 2 + gapY; y += gapY, row++) {
+      var off = (row % 2) ? (tw + gapX) / 2 : 0;   // 交錯排列，不留整條空白
+      for (var x = -diag / 2 - off; x <= diag / 2; x += tw + gapX) {
+        c.globalAlpha = Number($('opacity').value) / 100 * 0.55;
+        c.strokeText(text, x, y);
+        c.globalAlpha = Number($('opacity').value) / 100;
+        c.fillText(text, x, y);
+      }
+    }
+    c.restore();
+  }
+
+  function drawMasks(c, list) {
+    c.save();
+    c.globalAlpha = 1;
+    c.fillStyle = '#000000';
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i];
+      c.fillRect(m.x, m.y, m.w, m.h);
+    }
+    c.restore();
+  }
+
+  // 輸出與預覽用同一個流程：原圖 → 黑色遮罩 → 浮水印
+  function compose(c, w, h) {
+    c.globalAlpha = 1;
+    c.fillStyle = '#ffffff';
+    c.fillRect(0, 0, w, h);
+    c.drawImage(state.source, 0, 0, w, h);
+    drawMasks(c, state.masks);
+    drawWatermark(c, w, h);
+  }
+
+  function render() {
+    $('wmPreview').textContent = wmText();
+    $('opacityVal').textContent = $('opacity').value + '%';
+    if (!state.source) return;
+    compose(ctx, canvas.width, canvas.height);
+    if (state.draft) {
+      var m = normRect(state.draft);
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.85)';
+      ctx.fillRect(m.x, m.y, m.w, m.h);
+      ctx.strokeStyle = '#ffc857';
+      ctx.lineWidth = Math.max(2, canvas.width / 300);
+      ctx.setLineDash([ctx.lineWidth * 4, ctx.lineWidth * 3]);
+      ctx.strokeRect(m.x, m.y, m.w, m.h);
+      ctx.restore();
+    }
+  }
+
+  // ---------- 浮水印設定 ----------
+  ['purpose', 'date', 'opacity'].forEach(function (id) {
+    $(id).addEventListener('input', function () {
+      if (id === 'purpose' && this.value.trim()) { show('purposeErr', false); this.classList.remove('bad'); }
+      render();
+    });
+  });
+  $('purpose').addEventListener('keydown', function (e) { if (e.key === 'Enter') this.blur(); });
+
+  function chipGroup(id, key) {
+    var g = $(id);
+    g.addEventListener('click', function (e) {
+      var b = e.target.closest('.chip');
+      if (!b) return;
+      var kids = g.querySelectorAll('.chip');
+      for (var i = 0; i < kids.length; i++) kids[i].setAttribute('aria-pressed', kids[i] === b ? 'true' : 'false');
+      state[key] = b.getAttribute('data-v');
+      render();
+    });
+  }
+  chipGroup('density', 'density');
+  chipGroup('color', 'color');
+  chipGroup('format', 'format');
+
+  // ---------- 遮罩（拖曳畫矩形） ----------
+  function toImg(e) {
+    var r = canvas.getBoundingClientRect();
+    var sx = canvas.width / r.width, sy = canvas.height / r.height;
+    var x = (e.clientX - r.left) * sx, y = (e.clientY - r.top) * sy;
+    return { x: Math.max(0, Math.min(canvas.width, x)), y: Math.max(0, Math.min(canvas.height, y)) };
+  }
+  function normRect(d) {
+    return { x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1), w: Math.abs(d.x1 - d.x0), h: Math.abs(d.y1 - d.y0) };
+  }
+  canvas.addEventListener('pointerdown', function (e) {
+    if (state.step !== 3 || !state.source) return;
+    e.preventDefault();
+    canvas.setPointerCapture(e.pointerId);
+    var p = toImg(e);
+    state.draft = { x0: p.x, y0: p.y, x1: p.x, y1: p.y, id: e.pointerId };
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!state.draft || state.draft.id !== e.pointerId) return;
+    var p = toImg(e);
+    state.draft.x1 = p.x; state.draft.y1 = p.y;
+    render();
+  });
+  function endDraw(e) {
+    if (!state.draft || state.draft.id !== e.pointerId) return;
+    var m = normRect(state.draft);
+    state.draft = null;
+    var min = Math.max(6, canvas.width / 120);
+    if (m.w >= min && m.h >= min) state.masks.push(m);   // 太小的當作誤觸
+    updateMaskCount();
+    render();
+  }
+  canvas.addEventListener('pointerup', endDraw);
+  canvas.addEventListener('pointercancel', endDraw);
+
+  function updateMaskCount() { $('maskCount').textContent = String(state.masks.length); }
+  $('undoMask').addEventListener('click', function () { state.masks.pop(); updateMaskCount(); render(); });
+  $('clearMasks').addEventListener('click', function () { state.masks = []; updateMaskCount(); render(); });
+
+  // ---------- 步驟按鈕 ----------
+  $('to2').addEventListener('click', function () { goStep(2); });
+  $('back1').addEventListener('click', function () { goStep(1); });
+  $('to3').addEventListener('click', function () {
+    if (!$('purpose').value.trim()) {
+      show('purposeErr', true);
+      $('purpose').classList.add('bad');
+      $('purpose').focus();
+      return;
+    }
+    goStep(3);
+  });
+  $('back2').addEventListener('click', function () { goStep(2); });
+  $('to4').addEventListener('click', function () { goStep(4); });
+  $('back3').addEventListener('click', function () { goStep(3); });
+
+  // ---------- 輸出 ----------
+  function exportBlob() {
+    return new Promise(function (resolve, reject) {
+      // 另外畫一張乾淨的輸出圖（不含拖曳中的虛線框）
+      var out = document.createElement('canvas');
+      out.width = state.source.width;
+      out.height = state.source.height;
+      compose(out.getContext('2d'), out.width, out.height);
+      var type = state.format === 'png' ? 'image/png' : 'image/jpeg';
+      out.toBlob(function (b) {
+        wipeCanvas(out);
+        if (b) resolve(b); else reject(new Error('encode'));
+      }, type, 0.92);
+    });
+  }
+  function fileName() {
+    var p = $('purpose').value.trim().replace(/[\\/:*?"<>|\s]+/g, '');
+    return '證件_' + (p ? p + '_' : '') + dateLabel().replace(/\//g, '') + (state.format === 'png' ? '.png' : '.jpg');
+  }
+
+  $('downloadBtn').addEventListener('click', function () {
+    if (!state.source) return;
+    exportBlob().then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      state.urls.push(url);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = fileName();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { revoke(url); }, 60000);
+      show('doneNote', true);
+    });
+  });
+
+  var canShareFiles = false;
+  try {
+    canShareFiles = !!(navigator.canShare && navigator.share &&
+      navigator.canShare({ files: [new File([new Uint8Array(1)], 'x.jpg', { type: 'image/jpeg' })] }));
+  } catch (e) { canShareFiles = false; }
+  show('shareRow', canShareFiles);
+  $('shareBtn').addEventListener('click', function () {
+    if (!state.source) return;
+    exportBlob().then(function (blob) {
+      var f = new File([blob], fileName(), { type: blob.type });
+      return navigator.share({ files: [f] });
+    }).then(function () { show('doneNote', true); })
+      .catch(function () { /* 使用者取消分享 */ });
+  });
+
+  // ---------- 清除 ----------
+  function revoke(url) {
+    var i = state.urls.indexOf(url);
+    if (i >= 0) { URL.revokeObjectURL(url); state.urls.splice(i, 1); }
+  }
+  function wipeCanvas(c) {
+    if (!c) return;
+    var x = c.getContext('2d');
+    x.clearRect(0, 0, c.width, c.height);
+    c.width = 0; c.height = 0;
+  }
+  $('clearBtn').addEventListener('click', function () {
+    state.urls.slice().forEach(revoke);
+    wipeCanvas(state.source);
+    state.source = null;
+    state.masks = [];
+    state.draft = null;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    canvas.width = 0; canvas.height = 0;
+    $('file').value = '';
+    updateMaskCount();
+    goStep(1);
+  });
+
+  // ---------- 下載本工具（離線使用） ----------
+  if (location.protocol === 'https:' || location.protocol === 'http:') {
+    $('selfDl').href = location.pathname;
+    show('selfDl', true);
+  }
+
+  goStep(1);
+})();
+</script>
+</body>
+</html>

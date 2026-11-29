@@ -1,0 +1,12 @@
+# Cloudflare Pages 自訂回應標頭（Netlify 也吃同樣格式）
+# script-src / style-src 的 hash 由 tools/update_csp.py 自動更新，不要手改
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-NFDFWI55qDg9+aw2cSlloA7DQYYoTFunM1zrH02m5Co='; style-src 'sha256-e+6ZmNaJ7SMK1uBBJld/bE0TDkpwnpLLcDoE6uMz7v0='; img-src blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), interest-cohort=(), browsing-topics=()
+  Strict-Transport-Security: max-age=31536000
+  Cache-Control: no-cache
