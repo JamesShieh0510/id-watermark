@@ -409,6 +409,7 @@ footer a { font-weight: 700; }
       <li><b>不儲存：</b>不存進資料庫、不存進瀏覽器的儲存空間。關掉網頁或按「清除照片」就沒了。</li>
       <li><b>不收集：</b>沒有會員、沒有 cookie、沒有追蹤分析、沒有廣告、沒有第三方程式和字型。</li>
       <li><b>誠實說明：</b>網站主機（Cloudflare）跟所有網站一樣，會有「有人打開這個網頁」的基本連線紀錄（例如 IP、時間），但照片不會經過它，它碰不到。</li>
+      <li><b>驗證照片：</b>加過數位簽章的照片，可以檢查內容有沒有被改過。<button class="linkbtn" id="verifyLink" type="button">驗證一張照片</button></li>
     </ul>
     <div class="offline-dl" id="selfDlBox">
       <h3>💻 下載整個工具，離線自己用（只有電腦能用）</h3>
@@ -426,16 +427,11 @@ footer a { font-weight: 700; }
     <p>電腦瀏覽器按 <code>F12</code> → 選「Network／網路」分頁 → 處理照片。除了一開始載入網頁本身，不會出現任何新的連線。</p>
     <h3>方法四：看原始碼</h3>
     <p>在網頁上按右鍵「檢視網頁原始碼」，所有程式都在裡面，沒有外部程式。開頭的安全規則 <code>connect-src 'none'</code> 讓瀏覽器拒絕這個網頁的所有對外連線，就算程式想傳也傳不出去。</p>
+    <p>完整原始碼和測試也公開在 GitHub（MIT 授權）：<a href="https://github.com/JamesShieh0510/id-watermark" target="_blank" rel="noopener noreferrer">原始碼（GitHub）</a></p>
   </details>
   </details>
 
-  <section class="panel toolbox" id="toolBox">
-    <p class="note ok hidden" id="offlineNote">你正在用離線版：這個檔案本身就是整個工具。</p>
-    <p class="links">
-      <a href="https://github.com/JamesShieh0510/id-watermark" target="_blank" rel="noopener noreferrer">原始碼（GitHub）</a>
-      ・<button class="linkbtn" id="verifyLink" type="button">驗證一張照片</button>
-    </p>
-  </section>
+  <p class="note ok hidden" id="offlineNote">你正在用離線版：這個檔案本身就是整個工具。</p>
 
   <footer>
     <p>免費、不用註冊、開源（MIT 授權）</p>

@@ -288,7 +288,12 @@ def tampered_copy(page, src, dst):
 
 
 def verify_image(page, path):
-    page.click("#verifyLink")
+    if not page.is_visible("#verifyPanel"):     # 已經在驗證畫面就直接換一張
+        if not page.is_visible("#safe"):          # 步驟 2、3 不顯示，先回步驟 1（照片會保留）
+            page.click("#steps button[data-step='1']")
+        if not page.eval_on_selector("#safe", "e => e.open"):
+            page.click("#safe > summary")        # 「驗證一張照片」收在「為什麼可以放心」第 5 點
+        page.click("#verifyLink")
     page.wait_for_selector("#verifyPanel:not(.hidden)")
     page.set_input_files("#vFile", str(path))
     res = wait_text(page, "#vResult", lambda t: bool(t) and "檢查中" not in t)
@@ -408,6 +413,7 @@ def pwa_checks(pw, base, tmp):
 
     coach_checks(b, base)
     step2_layout_checks(b, base)
+    safe_section_checks(b, base)
     b.close()
 
 
@@ -527,6 +533,24 @@ def coach_checks(b, base):
     p.click("#installBtn")
     check("［電腦］沒有安裝 API 時顯示文字說明、不開教學圖層",
           not p.is_visible("#coach") and p.is_visible("#installTip"))
+    c.close()
+
+
+def safe_section_checks(b, base):
+    c = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    p = c.new_page()
+    p.goto(base)
+    check("頁面上不再直接顯示 GitHub 連結和「驗證一張照片」",
+          not p.is_visible("a[href*='github.com']") and not p.is_visible("#verifyLink"))
+    p.click("#safe > summary")
+    items = p.locator("#safe > ul > li")
+    check("「為什麼可以放心」第 5 點是「驗證一張照片」",
+          items.count() == 5 and "驗證一張照片" in items.nth(4).inner_text() and p.is_visible("#verifyLink"))
+    p.click("#verify > summary")
+    m4 = p.inner_text("#verify")
+    check("GitHub 原始碼放在「方法四：看原始碼」裡",
+          "方法四" in m4 and p.is_visible("#verify a[href='https://github.com/JamesShieh0510/id-watermark']")
+          and m4.index("GitHub") > m4.index("方法四"))
     c.close()
 
 
