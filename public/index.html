@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-XqTigtQ6/8umTdOLLoEAM3dqZ5qCNHJ15Im74mMYiTQ='; style-src 'sha256-zqXTdNrAKsoe4HO5LIeVLMUmlC03joS965IO3V8I49s='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-axXz1XSsub1LudoXXQOiCG+Cbj32HVX7B2QEyK/NqPI='; style-src 'sha256-z2fY50C63oRfTGbgBTKfGbZ+hMWg/bevcNE//bYMQok='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0e13">
@@ -204,8 +204,13 @@ body.coach-open { overflow: hidden; }
 .coach-card #coachLine { margin-top: 12px; }
 .sheet { width: 230px; background: #0b1118; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; font-size: 16px; }
 .sheet div { display: flex; justify-content: space-between; padding: 9px 14px; color: var(--muted); }
-.sheet div + div { border-top: 1px solid var(--line); }
+.sheet div + div, .sheet p + div { border-top: 1px solid var(--line); }
+.sheet small { display: block; font-size: 12px; font-weight: 400; opacity: 0.8; }
+.sheet-icons { display: flex; justify-content: space-around; margin: 0; padding: 8px 4px; font-size: 12px; color: var(--muted); }
+.sheet-icons span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 6px; border-radius: 10px; }
+.sheet-icons i { font-style: normal; font-size: 20px; line-height: 1.2; }
 .sheet .hl { color: var(--accent); font-weight: 700; background: rgba(62, 240, 192, 0.12); }
+.coach-icon svg.sm { width: 64px; height: 64px; padding: 10px; }
 .coach-help { margin-top: 14px; font-size: 15px; }
 .coach-help summary { cursor: pointer; color: var(--accent); text-align: center; padding: 6px 0; }
 .coach-help ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.6; color: var(--muted); }
@@ -453,8 +458,9 @@ footer a { font-weight: 700; }
     <details class="coach-help" id="coachHelp">
       <summary>找不到？看各瀏覽器的做法</summary>
       <ul>
-        <li><b>iPhone Safari</b>：分享 □↑ →「加入主畫面」。新版 Safari 先點「⋯」再點「分享」</li>
-        <li><b>iPhone Chrome</b>：分享 □↑，或「⋯」選單 →「加入主畫面」</li>
+        <li><b>iPhone Safari</b>：分享 □↑ →「顯示更多」→「加入主畫面」。新版 Safari 先點網址列旁的「≡」或「⋯」再點「分享」</li>
+        <li><b>iPhone Chrome</b>：網址列旁的分享 □↑ →「加入主畫面」（沒看到就先點「顯示更多」）</li>
+        <li><b>英文介面</b>：Share →「View More」→「Add to Home Screen」→「Add」</li>
         <li><b>iPhone Edge、Firefox</b>：「≡」或「⋯」選單 →「分享」→「加入主畫面」</li>
         <li><b>Android Chrome</b>：「⋮」→「安裝應用程式」或「加到主畫面」</li>
         <li><b>Samsung 瀏覽器</b>：「≡」→「新增頁面至」→「主畫面」</li>
@@ -468,7 +474,7 @@ footer a { font-weight: 700; }
 
 <!-- 教學用圖示（複製後使用） -->
 <div class="icons" aria-hidden="true">
-  <div id="ill-sheet" class="sheet"><div><span>拷貝</span><span>⧉</span></div><div><span>加入書籤</span><span>☆</span></div><div class="hl"><span>加入主畫面</span><span>⊞</span></div></div>
+  <div id="ill-sheet" class="sheet"><p class="sheet-icons"><span><i>⧉</i>拷貝</span><span><i>☆</i>書籤</span><span class="hl"><i>⌄</i>顯示更多</span></p><div><span>尋找網頁內容</span><span>⌕</span></div><div class="hl"><span>加入主畫面<small>Add to Home Screen</small></span><span>⊞</span></div></div>
   <svg id="ico-share" viewBox="0 0 32 32"><rect x="7" y="12" width="18" height="16" rx="3" fill="none" stroke="#3ef0c0" stroke-width="2.4"/><path d="M16 3 V20 M10 9 L16 3 L22 9" fill="none" stroke="#3ef0c0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <svg id="ico-add" viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="24" rx="6" fill="none" stroke="#3ef0c0" stroke-width="2.4"/><path d="M16 10 V22 M10 16 H22" stroke="#3ef0c0" stroke-width="2.4" stroke-linecap="round"/></svg>
   <svg id="ico-dots" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13" fill="none" stroke="#3ef0c0" stroke-width="2.2"/><circle cx="9.5" cy="16" r="2.4" fill="#3ef0c0"/><circle cx="16" cy="16" r="2.4" fill="#3ef0c0"/><circle cx="22.5" cy="16" r="2.4" fill="#3ef0c0"/></svg>
@@ -1129,12 +1135,13 @@ footer a { font-weight: 700; }
       var safariVer = /CriOS|FxiOS|EdgiOS|OPiOS/.test(UA) ? 0 : Number((/Version\/(\d+)/.exec(UA) || [])[1] || 0);
       var name = /CriOS/.test(UA) ? '（Chrome）' : isIPad ? '（iPad）' : '（iPhone）';
       return { title: '安裝到主畫面' + name, steps: [
-        S(['ico-share', 'ico-dots'], ['在畫面上找', ['分享'], '或', ['⋯'], '圖示，點下去'],
-          '可能在網址列旁邊，也可能在畫面下方；點了「⋯」的話，再找「分享」或「加入主畫面」'),
-        S('ill-sheet', ['往下滑，點', ['加入主畫面']], '沒看到的話，滑到最下面點「編輯動作」或「更多」'),
+        S(['ico-share', 'ico-dots', 'ico-menu'], ['在網址列附近找', ['分享'], '、', ['⋯'], '或', ['≡'], '圖示，點下去'],
+          '網址列可能在上方，也可能在下方；點了「⋯」或「≡」的話，再點「分享」（Share）'),
+        S('ill-sheet', ['點', ['⌄ 顯示更多'], '，再往下滑點', ['加入主畫面']],
+          '英文介面是「View More」→「Add to Home Screen」；有些瀏覽器不用按顯示更多，直接往下滑'),
         safariVer >= 26
-          ? S('ico-check', ['確認', ['以網頁 App 打開'], '是開著的，再按', ['加入']], '之後從主畫面的圖示打開，就像 App 一樣')
-          : S('ico-check', ['按', ['加入'], '（或「新增」）'], '之後從主畫面的圖示打開，就像 App 一樣')] };
+          ? S('ico-check', ['確認', ['以網頁 App 打開'], '是開著的，再按', ['加入']], '英文介面是「Open as Web App」→「Add」。之後從主畫面的圖示打開，就像 App 一樣')
+          : S('ico-check', ['按', ['加入'], '（或「新增」）'], '英文介面是「Add」。之後從主畫面的圖示打開，就像 App 一樣')] };
     }
     if (isAndroid) {
       var samsung = /SamsungBrowser/i.test(UA);
@@ -1166,6 +1173,7 @@ footer a { font-weight: 700; }
       if (k) box.appendChild(el('span', 'coach-or', '或'));
       var ico = $(id).cloneNode(true);
       ico.removeAttribute('id');
+      if ([].concat(s.icon).length > 2) ico.classList.add('sm');
       box.appendChild(ico);
     });
     rich($('coachText'), s.text);

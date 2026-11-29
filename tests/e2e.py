@@ -477,7 +477,7 @@ def coach_checks(b, base):
         p.click("#coachHelp > summary")
         help_txt = p.inner_text("#coachHelp")
         check(f"［{key}］「找不到？」展開後列出各瀏覽器做法",
-              all(w in help_txt for w in ["iPhone Safari", "iPhone Chrome", "Android Chrome", "Samsung", "複製網址"]))
+              all(w in help_txt for w in ["iPhone Safari", "iPhone Chrome", "英文介面", "Add to Home Screen", "Android Chrome", "Samsung", "複製網址"]))
         if key == "ios-chrome":
             p.screenshot(path=str(DOCS / "v5-help.png"))
         p.click("#coachHelp > summary")
@@ -486,10 +486,10 @@ def coach_checks(b, base):
             p.screenshot(path=str(DOCS / "v5-ios26-last.png"))
         texts = " / ".join(t for t, _ in steps)
         expect = {
-            "ios26": (3, 2, ["⋯", "分享", "加入主畫面", "以網頁 App 打開"]),
-            "ios18": (3, 2, ["分享", "加入主畫面", "加入"]),
-            "ipad": (3, 2, ["分享", "加入主畫面"]),
-            "ios-chrome": (3, 2, ["分享", "⋯", "加入主畫面"]),
+            "ios26": (3, 3, ["⋯", "≡", "分享", "顯示更多", "View More", "加入主畫面", "以網頁 App 打開", "Open as Web App"]),
+            "ios18": (3, 3, ["分享", "加入主畫面", "加入"]),
+            "ipad": (3, 3, ["分享", "加入主畫面"]),
+            "ios-chrome": (3, 3, ["分享", "⋯", "顯示更多", "加入主畫面", "Add to Home Screen"]),
             "ios-line": (2, 1, ["LINE", "安裝成 App"]),
             "android-chrome": (3, 2, ["⋮", "≡", "安裝應用程式", "加到主畫面"]),
             "samsung": (3, 2, ["≡", "新增頁面至", "主畫面"]),
