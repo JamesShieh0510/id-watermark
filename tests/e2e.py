@@ -43,7 +43,7 @@ IMG_W, IMG_H = 1600, 1010
 # 假證件上要遮的兩列（圖片座標）
 MASK_BIRTH = (320, 335, 900, 420)
 MASK_ID = (320, 740, 900, 830)
-FP_RE = r"[0-9A-F]{4}(-[0-9A-F]{4}){3}"
+FP_RE = r"[0-9A-F]{4}(-[0-9A-F]{4}){7}"     # 128 位元指紋
 
 results = []
 
@@ -313,6 +313,98 @@ def tampered_copy(page, src, dst):
     return r["text"]
 
 
+def legacy_signed_copy(page, src, dst):
+    """用瀏覽器 WebCrypto 產生舊版格式（指紋只有前 8 bytes）的簽章 QR，貼到照片上。"""
+    js = "async () => { " + qr_src() + """
+      const kp = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']);
+      const raw = new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey));
+      const h = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
+      const fp = Array.from(h.slice(0, 8)).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase().match(/.{4}/g).join('-');
+      const b64u = a => btoa(String.fromCharCode(...a)).replace(/\\+/g, '-').replace(/\\//g, '_').replace(/=+$/, '');
+      const msg = ['IDWM1 p256', '租屋', '2026/11/29', '#ABCD', fp].join('\\n');
+      const sig = new Uint8Array(await crypto.subtle.sign({name: 'ECDSA', hash: 'SHA-256'}, kp.privateKey, new TextEncoder().encode(msg)));
+      const q = QR.encode(new TextEncoder().encode(msg + '\\n' + b64u(sig) + '\\n' + b64u(raw)));
+      return { size: q.size, mod: q.mod };
+    }"""
+    r = page.evaluate(js)
+    if not r:
+        return False
+    out = Image.open(src).convert("RGB")
+    w, h = out.size
+    x0, y0, mod, total = qr_box(w, h, r["size"])
+    dr = ImageDraw.Draw(out)
+    dr.rectangle((x0, y0, x0 + total - 1, y0 + total - 1), fill="white")
+    for y, row in enumerate(r["mod"]):
+        for x, v in enumerate(row):
+            if v:
+                px, py = x0 + (x + 3) * mod, y0 + (y + 3) * mod
+                dr.rectangle((px, py, px + mod - 1, py + mod - 1), fill="black")
+    out.save(dst, quality=92)
+    return True
+
+
+def mask_edge_checks(b, base):
+    """遮罩對齊整數像素：同樣的遮罩、浮水印，分別畫在純綠和純洋紅的照片上。
+    遮罩範圍（往外取整、含邊緣）兩張輸出要一模一樣；只要有一點原圖透出，兩張就會不同。"""
+    import math
+
+    def run(color):
+        src = pathlib.Path(tempfile.mkdtemp()) / "solid.png"
+        Image.new("RGB", (1203, 797), color).save(src)
+        c = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True,
+                          accept_downloads=True)
+        p = c.new_page()
+        p.goto(base)
+        p.set_input_files("#file", str(src))
+        p.wait_for_selector("#stage:not(.hidden)")
+        p.click("#to2")
+        p.fill("#purpose", "租屋")
+        p.click("#advMore > summary")
+        p.uncheck("#optLines")
+        p.uncheck("#optTrace")                 # 追蹤碼隨機，關掉讓兩張浮水印一樣
+        p.click("#to3")
+        p.wait_for_selector("#step3:not(.hidden)")
+        rect = p.evaluate("""() => {
+          const c = document.getElementById('canvas'), r = c.getBoundingClientRect();
+          const sx = c.width / r.width, sy = c.height / r.height;
+          const a = [37.37, 41.61], z = [211.53, 163.29];          // 故意用小數位置
+          const ev = (type, x, y) => c.dispatchEvent(new PointerEvent(type, {pointerId: 31, pointerType: 'touch',
+            isPrimary: true, clientX: r.left + x, clientY: r.top + y, bubbles: true, cancelable: true}));
+          ev('pointerdown', ...a); ev('pointermove', ...z); ev('pointerup', ...z);
+          return [a[0] * sx, a[1] * sy, z[0] * sx, z[1] * sy];
+        }""")
+        p.click("#to4")
+        p.click("#step4 summary:has-text('檔案格式')")
+        p.click("#format .chip[data-v='png']")
+        with p.expect_download() as dl:
+            p.click("#downloadBtn")
+        out = pathlib.Path(tempfile.mkdtemp()) / "mask.png"
+        dl.value.save_as(str(out))
+        mn = p.get_attribute("#opacity", "min")
+        c.close()
+        return Image.open(out).convert("RGBA"), rect, mn
+
+    ga, rect, mn = run((0, 255, 0))
+    mb, rect2, _ = run((255, 0, 255))
+    x0, y0, x1, y1 = rect
+    fx0, fy0, fx1, fy1 = math.floor(x0), math.floor(y0), math.ceil(x1), math.ceil(y1)
+    frac = any(abs(v - round(v)) > 0.01 for v in rect)
+    check("［遮罩］測試座標確實是小數（才測得到邊緣）", frac and rect == rect2, f"{x0:.2f},{y0:.2f}-{x1:.2f},{y1:.2f}")
+    diff = opaque = 0
+    for y in range(fy0, fy1):
+        for x in range(fx0, fx1):
+            pa, pb = ga.getpixel((x, y)), mb.getpixel((x, y))
+            diff += pa != pb
+            opaque += pa[3] == 255
+    n = (fx1 - fx0) * (fy1 - fy0)
+    check("［遮罩］遮罩範圍含邊緣，沒有任何原圖顏色透出（綠底、洋紅底輸出完全相同）", diff == 0 and opaque == n,
+          f"diff={diff} opaque={opaque}/{n} rect={fx0},{fy0}-{fx1},{fy1}")
+    my = (fy0 + fy1) // 2
+    outside = [ga.getpixel((fx0 - 1, my)) != mb.getpixel((fx0 - 1, my)), ga.getpixel((fx1, my)) != mb.getpixel((fx1, my))]
+    check("［遮罩］遮罩外緊鄰的像素仍是原圖（沒有多遮）", all(outside), str(outside))
+    check("［浮水印］濃淡最低 25%", mn == "25")
+
+
 def verify_image(page, path):
     if not page.is_visible("#verifyPanel"):     # 已經在驗證畫面就直接換一張
         if not page.is_visible("#safe"):          # 步驟 2、3 不顯示，先回步驟 1（照片會保留）
@@ -332,7 +424,7 @@ def signed_checks(page, out, tmp, tag="", shots=False, key_file=None):
     small = tmp / f"recompressed{len(results)}.jpg"
     im.resize((round(im.width * 0.6), round(im.height * 0.6)), Image.LANCZOS).save(small, quality=70)
     res, info = verify_image(page, small)
-    check(f"{tag}簽章：JPEG 品質 70＋縮到 60% 後驗證通過", "內容沒被改過" in res, f"{res} / {info!r}")
+    check(f"{tag}簽章：JPEG 品質 70＋縮到 60% 後驗證通過", "QR 裡的用途、日期、追蹤碼沒被改過" in res, f"{res} / {info!r}")
     check(f"{tag}驗證畫面顯示用途、追蹤碼、公鑰指紋",
           "租屋" in info and re.search(r"#[2-9A-HJ-NP-Z]{4}", info) is not None and re.search(FP_RE, info) is not None)
     if key_file:
@@ -347,7 +439,13 @@ def signed_checks(page, out, tmp, tag="", shots=False, key_file=None):
     check(f"{tag}（對照）讀得出原 QR 並改掉用途", t is not None and "\n銀行\n" in t)
     res, _ = verify_image(page, bad)
     check(f"{tag}竄改用途後驗證失敗", "驗證失敗" in res, res)
+    check(f"{tag}驗證畫面說明只能證明 QR 文字", "不能證明照片其他地方" in page.inner_text("#vOut"))
     page.click("#vBack")
+    legacy = tmp / f"legacy{len(results)}.jpg"
+    if legacy_signed_copy(page, out, legacy):
+        res, info = verify_image(page, legacy)
+        check(f"{tag}舊版（64 位元指紋）簽章的照片仍可驗證", "沒被改過" in res and re.search(FP_RE, info) is not None, res)
+        page.click("#vBack")
 
 
 def attacker_server():
@@ -441,6 +539,7 @@ def pwa_checks(pw, base, tmp):
     step2_layout_checks(b, base)
     safe_section_checks(b, base)
     zoom_checks(b, base)
+    mask_edge_checks(b, base)
     b.close()
 
 
@@ -775,8 +874,11 @@ def main():
             page.screenshot(path=str(DOCS / "v3-finish.png"))
             page.click("#back3")
             page.click("#back2")
+            page.click("#keyDl")
+            check("下載金鑰檔前先跳出警告（像印章、沒有加密）",
+                  page.is_visible("#keyWarn") and "印章" in page.inner_text("#keyWarn") and "沒有加密" in page.inner_text("#keyWarn"))
             with page.expect_download() as dl:
-                page.click("#keyDl")
+                page.click("#keyDlOk")
             key_file = tmp / "key.json"
             dl.value.save_as(str(key_file))
             kj = json.loads(key_file.read_text(encoding="utf-8"))

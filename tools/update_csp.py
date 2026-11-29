@@ -14,6 +14,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HTML = ROOT / "public" / "index.html"
 HEADERS = ROOT / "public" / "_headers"
+README = ROOT / "README.md"
+SHA_RE = re.compile(r"(<!-- index-sha256 -->`)[0-9a-f]{64}(`<!-- /index-sha256 -->)")
 
 
 def digest(body: str) -> str:
@@ -34,14 +36,20 @@ def main() -> int:
         return re.sub(r"style-src '[^']*'", f"style-src '{st}'", text)
 
     new_html, new_headers = patch(html), patch(HEADERS.read_text(encoding="utf-8"))
+    # README 公開 index.html 的 SHA-256，讓人核對線上檔案（每次改 index.html 自動更新）
+    readme = README.read_text(encoding="utf-8")
+    file_sha = hashlib.sha256(new_html.encode("utf-8")).hexdigest()
+    new_readme = SHA_RE.sub(lambda m: m.group(1) + file_sha + m.group(2), readme)
     if "--check" in sys.argv:
-        ok = new_html == html and new_headers == HEADERS.read_text(encoding="utf-8")
+        ok = new_html == html and new_headers == HEADERS.read_text(encoding="utf-8") and new_readme == readme
         print("CSP hash 正確" if ok else "CSP hash 過期，請跑 python3 tools/update_csp.py")
         return 0 if ok else 1
     HTML.write_text(new_html, encoding="utf-8")
     HEADERS.write_text(new_headers, encoding="utf-8")
+    README.write_text(new_readme, encoding="utf-8")
     print("script", sh)
     print("style ", st)
+    print("index ", file_sha)
     return 0
 
 

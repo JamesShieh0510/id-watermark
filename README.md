@@ -61,6 +61,16 @@
 
 原始碼：<https://github.com/JamesShieh0510/id-watermark>
 
+## 核對線上檔案（不用信任伺服器）
+
+這個工具沒有 Service Worker，每次打開網站都是用 Cloudflare 當下給的檔案。想確認線上版本跟這裡的原始碼一模一樣，可以比對 SHA-256：
+
+- 目前 `public/index.html` 的 SHA-256：<!-- index-sha256 -->`ff940239e1f4231248bea586c6f9821685b61e81396f89acc5ca9f13608f161c`<!-- /index-sha256 -->
+- 自己算線上版本：`curl -s https://watermark.alphacurve.io/ | shasum -a 256`
+- 或跟 GitHub 上的檔案比：`curl -s https://raw.githubusercontent.com/JamesShieh0510/id-watermark/main/public/index.html | shasum -a 256`
+
+三個值要一樣。更保險的做法是用「下載整個工具」存一份到電腦，之後都用那份。這個 hash 由 `tools/update_csp.py` 在每次改 `index.html` 時自動更新。
+
 ## 安裝成 App（PWA）
 
 - **Android Chrome／電腦 Chrome、Edge**：步驟 5「覺得好用？」裡的「安裝成 App」，會跳出瀏覽器的安裝視窗（`beforeinstallprompt`）。

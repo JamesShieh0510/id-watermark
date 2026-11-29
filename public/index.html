@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-bXchpaFD/XfBG2f9PKIAQ9loS7qvdoRsJvuF72dN0y4='; style-src 'sha256-zEYsYp1z6DWE3Qba/pwD54Y2CnFRUslFEtbEdLRW7pc='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ZnkOM3a0lgsBrwdH/9XbYBi7eBEDncC3QUq+RtS665c='; style-src 'sha256-hvxMeB8CJYrX792V5BdCGTUJRXi5dsNVpNEYuG+aLCI='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; require-trusted-types-for 'script'; trusted-types 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0a0e13">
@@ -183,6 +183,8 @@ body.vmode .flow { display: none !important; }
 .enjoy { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
 .enjoy h3 { margin: 4px 0 0; font-size: 17px; color: var(--muted); }
 .enjoy .row { margin-top: 8px; }
+.keywarn { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--warn); border-radius: 10px; background: rgba(255, 200, 87, 0.08); }
+.keywarn p { margin: 0; font-size: 15px; line-height: 1.55; }
 .done-card { text-align: center; padding: 8px 0 4px; }
 .done-card .done-ico { width: 84px; height: 84px; color: var(--accent); }
 .done-card h3 { margin: 6px 0 4px; font-size: 26px; color: var(--accent); }
@@ -266,13 +268,14 @@ footer a { font-weight: 700; }
     <div id="vOut" class="hidden" aria-live="polite">
       <p class="vresult" id="vResult"></p>
       <dl class="kv" id="vInfo"></dl>
+      <p class="note">只能證明 QR 裡的文字，不能證明照片其他地方沒被修改。</p>
     </div>
     <div class="row"><label for="vKeyFile" class="btn small">載入金鑰檔比對</label></div>
     <input type="file" id="vKeyFile" class="visually-hidden" accept=".json,application/json" aria-label="載入金鑰檔">
     <p class="err hidden" id="vKeyErr"></p>
     <details class="more">
     <summary>驗證能證明什麼？</summary>
-    <p class="note">「沒被改過」代表 QR 裡的用途、日期、追蹤碼跟簽章對得上，是同一把金鑰簽的。它不能證明金鑰是誰的，要靠比對指紋或載入你自己的金鑰檔。</p>
+    <p class="note">「沒被改過」代表 QR 裡的用途、日期、追蹤碼跟簽章對得上，是同一把金鑰簽的。它<b>不能</b>證明照片本身（證件內容、遮罩、浮水印）沒被修改，也不能證明金鑰是誰的；金鑰要靠比對指紋或載入你自己的金鑰檔。</p>
     <p class="note">只認得這個工具產生、沒被翻拍的 QR code（原檔、截圖、縮小、重新壓縮都可以）。</p>
     </details>
     <div class="row"><button class="btn small" id="vBack" type="button">返回</button></div>
@@ -321,7 +324,7 @@ footer a { font-weight: 700; }
     <input type="date" id="date">
 
     <label class="field" for="opacity">濃淡 <small id="opacityVal"></small></label>
-    <input type="range" id="opacity" min="15" max="80" step="5" value="40">
+    <input type="range" id="opacity" min="25" max="80" step="5" value="40">
 
     <p class="field">密度</p>
     <div class="chips" id="density" role="group" aria-label="密度">
@@ -351,6 +354,13 @@ footer a { font-weight: 700; }
       <div class="row">
         <button class="btn small" id="keyDl" type="button">下載金鑰檔</button>
         <label class="btn small" for="keyFile">載入金鑰檔</label>
+      </div>
+      <div class="keywarn hidden" id="keyWarn" role="alert">
+        <p><b>⚠️ 金鑰檔就像你的印章。</b>拿到這個檔案的人，就能用你的名義簽章。檔案沒有加密，請存在只有你能開的地方，不要傳給別人、不要放共用的雲端資料夾。</p>
+        <div class="row">
+          <button class="btn small" id="keyDlCancel" type="button">先不要</button>
+          <button class="btn small primary" id="keyDlOk" type="button">我了解，下載</button>
+        </div>
       </div>
       <input type="file" id="keyFile" class="visually-hidden" accept=".json,application/json" aria-label="載入金鑰檔">
       <p class="err hidden" id="keyErr"></p>
@@ -1023,6 +1033,12 @@ footer a { font-weight: 700; }
     var x = (e.clientX - r.left) * sx, y = (e.clientY - r.top) * sy;
     return { x: Math.max(0, Math.min(canvas.width, x)), y: Math.max(0, Math.min(canvas.height, y)) };
   }
+  // 遮罩對齊整數像素、往外取整：小數座標填黑時邊緣會半透明，可能透出底下的字
+  function pixelRect(m) {
+    var x0 = Math.max(0, Math.floor(m.x)), y0 = Math.max(0, Math.floor(m.y));
+    var x1 = Math.min(canvas.width, Math.ceil(m.x + m.w)), y1 = Math.min(canvas.height, Math.ceil(m.y + m.h));
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
   function normRect(d) {
     return { x: Math.min(d.x0, d.x1), y: Math.min(d.y0, d.y1), w: Math.abs(d.x1 - d.x0), h: Math.abs(d.y1 - d.y0) };
   }
@@ -1052,7 +1068,7 @@ footer a { font-weight: 700; }
     var m = normRect(state.draft);
     state.draft = null;
     var min = Math.max(6, canvas.width / 120);
-    if (m.w >= min && m.h >= min) state.masks.push(m);   // 太小的當作誤觸
+    if (m.w >= min && m.h >= min) state.masks.push(pixelRect(m));   // 太小的當作誤觸
     updateMaskCount();
     render();
   }
@@ -1851,12 +1867,14 @@ footer a { font-weight: 700; }
     for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
   }
-  // 公鑰指紋：SHA-256 前 8 bytes，四碼一組
+  // 公鑰指紋：SHA-256 前 16 bytes（128 位元），四碼一組。
+  // 舊版是前 8 bytes（前 4 組），驗證舊照片時兩種都認。
   function fingerprint(raw) {
     return crypto.subtle.digest('SHA-256', raw).then(function (h) {
-      return hex(h).slice(0, 16).toUpperCase().match(/.{4}/g).join('-');
+      return hex(h).slice(0, 32).toUpperCase().match(/.{4}/g).join('-');
     });
   }
+  function fpMatches(full, given) { return given === full || given === full.slice(0, 19); }
   function wrapKey(alg, priv, pub, kept) {
     return crypto.subtle.exportKey('raw', pub).then(function (raw) {
       return fingerprint(raw).then(function (fp) {
@@ -1910,14 +1928,16 @@ footer a { font-weight: 700; }
   function downloadKey() {
     getKey().then(function (k) {
       return crypto.subtle.exportKey('jwk', k.priv).then(function (jwk) {
-        var data = { format: 'id-watermark-key', alg: k.alg, fingerprint: k.fp, note: '這是你的私密金鑰，自己保管，不要傳給別人。', jwk: jwk };
+        var data = { format: 'id-watermark-key', alg: k.alg, fingerprint: k.fp, note: '這是你的私密金鑰（沒有加密）。拿到這個檔案的人就能用你的名義簽章，請自己保管，不要傳給別人。', jwk: jwk };
         saveBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), '證件浮水印金鑰_' + k.fp + '.json');
         k.kept = true;            // 存成檔案後就固定用這把
         updateSigUI();
       });
     }).catch(sigFail);
   }
-  $('keyDl').addEventListener('click', downloadKey);
+  $('keyDl').addEventListener('click', function () { show('keyWarn', true); $('keyDlOk').focus(); });
+  $('keyDlCancel').addEventListener('click', function () { show('keyWarn', false); });
+  $('keyDlOk').addEventListener('click', function () { show('keyWarn', false); downloadKey(); });
 
   // 讀金鑰檔；needPriv=false 時只拿公鑰（驗證比對用）
   function readKeyFile(file, needPriv) {
@@ -1989,7 +2009,7 @@ footer a { font-weight: 700; }
         return crypto.subtle.verify(signParams(alg), pk, sig, enc(msg));
       })
     ]).then(function (r) {
-      return { ok: r[1] && r[0] === L[4], fp: r[0], alg: alg, purpose: L[1], date: L[2], code: L[3] };
+      return { ok: r[1] && fpMatches(r[0], L[4]), fp: r[0], alg: alg, purpose: L[1], date: L[2], code: L[3] };
     });
   }
   $('vFile').addEventListener('change', function () {
@@ -2016,7 +2036,7 @@ footer a { font-weight: 700; }
       if (!bytes) { showVerify(false, '找不到簽章 QR code ✗', [['提示', '要用原檔或截圖，翻拍的照片讀不到。']]); return; }
       return verifyText(new TextDecoder().decode(bytes)).then(function (r) {
         vState.fp = r.fp;
-        showVerify(r.ok, r.ok ? '內容沒被改過 ✓' : '驗證失敗 ✗', [
+        showVerify(r.ok, r.ok ? 'QR 裡的用途、日期、追蹤碼沒被改過 ✓' : '驗證失敗 ✗', [
           ['用途', r.purpose], ['日期', r.date], ['追蹤碼', r.code], ['簽章方式', r.alg], ['公鑰指紋', r.fp]
         ]);
       }, function (e) {
