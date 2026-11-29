@@ -1,7 +1,8 @@
 # Cloudflare Pages 自訂回應標頭（Netlify 也吃同樣格式）
 # script-src / style-src 的 hash 由 tools/update_csp.py 自動更新，不要手改
+# 注意：同一個標頭不要同時寫在 /* 和其他規則，Cloudflare 會把兩個值合併，CSP 會變成兩條都要遵守
+# 共用標頭（CSP 以外）
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-ZnkOM3a0lgsBrwdH/9XbYBi7eBEDncC3QUq+RtS665c='; style-src 'sha256-hvxMeB8CJYrX792V5BdCGTUJRXi5dsNVpNEYuG+aLCI='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
@@ -10,3 +11,15 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), interest-cohort=(), browsing-topics=()
   Strict-Transport-Security: max-age=31536000
   Cache-Control: no-cache, no-transform
+
+# 首頁（工具目錄）：沒有任何 JavaScript
+/
+  Content-Security-Policy: default-src 'none'; style-src 'sha256-hTUeB9BBBksTM5lpROcePxQQEBCI16bEjc/9Kane46s='; img-src 'self' data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
+
+# 證件照浮水印
+/watermark/*
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-ZnkOM3a0lgsBrwdH/9XbYBi7eBEDncC3QUq+RtS665c='; style-src 'sha256-hvxMeB8CJYrX792V5BdCGTUJRXi5dsNVpNEYuG+aLCI='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
+
+# 404 頁
+/404.html
+  Content-Security-Policy: default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'

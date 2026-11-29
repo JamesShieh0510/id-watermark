@@ -7,7 +7,7 @@ import pathlib
 
 from PIL import Image, ImageDraw
 
-OUT = pathlib.Path(__file__).resolve().parent.parent / "public" / "icons"
+OUT = pathlib.Path(__file__).resolve().parent.parent / "public" / "watermark" / "icons"
 BG = (10, 14, 19)
 ACCENT = (62, 240, 192)
 RED = (255, 90, 106)

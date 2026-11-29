@@ -1,6 +1,8 @@
 # 證件照浮水印（id-watermark）
 
-**線上使用：<https://watermark.alphacurve.io>**（照片全程在你的瀏覽器裡處理，不會上傳）
+**線上使用：<https://tools.alphacurve.io/watermark/>**（照片全程在你的瀏覽器裡處理，不會上傳）
+
+其他工具：<https://tools.alphacurve.io>
 
 免費的證件照浮水印工具。**照片全程在你的瀏覽器裡處理，這個網頁沒有上傳功能。**
 
@@ -65,9 +67,9 @@
 
 這個工具沒有 Service Worker，每次打開網站都是用 Cloudflare 當下給的檔案。想確認線上版本跟這裡的原始碼一模一樣，可以比對 SHA-256：
 
-- 目前 `public/index.html` 的 SHA-256：<!-- index-sha256 -->`ff940239e1f4231248bea586c6f9821685b61e81396f89acc5ca9f13608f161c`<!-- /index-sha256 -->
-- 自己算線上版本：`curl -s https://watermark.alphacurve.io/ | shasum -a 256`
-- 或跟 GitHub 上的檔案比：`curl -s https://raw.githubusercontent.com/JamesShieh0510/id-watermark/main/public/index.html | shasum -a 256`
+- 目前 `public/watermark/index.html` 的 SHA-256：<!-- index-sha256 -->`ff940239e1f4231248bea586c6f9821685b61e81396f89acc5ca9f13608f161c`<!-- /index-sha256 -->
+- 自己算線上版本：`curl -s https://tools.alphacurve.io/watermark/ | shasum -a 256`
+- 或跟 GitHub 上的檔案比：`curl -s https://raw.githubusercontent.com/JamesShieh0510/id-watermark/main/public/watermark/index.html | shasum -a 256`
 
 三個值要一樣。更保險的做法是用「下載整個工具」存一份到電腦，之後都用那份。這個 hash 由 `tools/update_csp.py` 在每次改 `index.html` 時自動更新。
 
@@ -89,7 +91,7 @@
 - **電腦**沒有安裝視窗時（Safari、Firefox）：顯示文字說明（Mac Safari：「檔案」→「加入 Dock」）。
 - 已經用 App 開啟時（`display-mode: standalone`）按鈕會隱藏。
 - 「分享給朋友」用 Web Share API **只分享網址**，絕不分享照片；不支援的瀏覽器改成複製網址。
-- `public/manifest.webmanifest`＋`public/icons/`（192、512、maskable 512、apple-touch-icon 180，由 `tools/make_icons.py` 產生）。
+- `public/watermark/manifest.webmanifest`＋`public/watermark/icons/`（192、512、maskable 512、apple-touch-icon 180，由 `tools/make_icons.py` 產生）。
 
 | iPhone 第 1 步 | 「找不到？」展開 | 在 LINE 裡打開 | Android Chrome |
 |---|---|---|---|
@@ -115,12 +117,15 @@
 ## 專案結構
 
 ```
-public/            ← 要部署的只有這個資料夾
-  index.html       ← 整個工具（HTML + CSS + JS + QR 編解碼都在這一個檔，約 77 KB）
-  _headers         ← Cloudflare Pages／Netlify 的安全標頭（CSP 等）
-  manifest.webmanifest, icons/  ← 安裝成 App 用（離線單檔不需要）
+public/            ← 要部署的只有這個資料夾（線上是 tools.alphacurve.io）
+  index.html       ← 工具目錄首頁（純 HTML＋CSS，沒有 JavaScript）
+  404.html         ← 找不到頁面
+  _headers         ← Cloudflare Pages／Netlify 的安全標頭；每個頁面有自己的 CSP 規則
+  watermark/       ← 證件照浮水印（tools.alphacurve.io/watermark/）
+    index.html     ← 整個工具（HTML + CSS + JS + QR 編解碼都在這一個檔，約 105 KB）
+    manifest.webmanifest, icons/  ← 安裝成 App 用（離線單檔不需要）
 tools/
-  update_csp.py    ← 改了 index.html 的程式或樣式後，重新計算 CSP hash
+  update_csp.py    ← 改了頁面的程式或樣式後，重新計算每個頁面的 CSP hash
   serve.py         ← 本機預覽（會套用 _headers，跟線上一致）
   make_icons.py    ← 產生 App 圖示
 tests/
@@ -128,6 +133,14 @@ tests/
   e2e.py           ← Playwright 端到端測試
 docs/              ← 截圖與輸出範例
 ```
+
+### 同一個網域放多個工具
+
+`tools.alphacurve.io` 底下的工具共用同一個網域，瀏覽器會讓它們共用儲存空間和權限。所以這裡的規則是：
+
+- 每個工具在 `_headers` 有自己的 CSP 規則（`/watermark/*`），首頁用 `/`。**CSP 不要寫在 `/*`**：Cloudflare 會把符合的多條規則合併，CSP 就會變成兩條都要遵守。
+- 證件照浮水印不使用瀏覽器儲存空間（測試會檢查），所以不會留下東西給同網域的其他頁面讀。
+- 之後加的工具如果要連網路、用第三方程式庫或存資料，就不要放在這個網域，改開獨立子網域。
 
 沒有框架、沒有 npm、沒有打包步驟。唯一的「步驟」是改程式後跑 `python3 tools/update_csp.py`，因為 CSP 用 hash 鎖住內嵌程式（這樣單一 HTML 檔下載後離線開也能用，又不用開 `'unsafe-inline'`）。
 

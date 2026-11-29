@@ -271,7 +271,7 @@ def verify_output(path, src):
 
 # ---------- 簽章 QR ----------
 def qr_src():
-    html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
+    html = (ROOT / "public" / "watermark" / "index.html").read_text(encoding="utf-8")
     return html.split("// QR-BEGIN", 1)[1].split("// QR-END", 1)[0]
 
 
@@ -572,6 +572,44 @@ def coach_steps(p):
         p.click("#coachNext")
 
 
+def hub_checks(b, site, base):
+    """tools.alphacurve.io 首頁：沒有 JS、自己的 CSP、不跟工具頁的 CSP 混在一起。"""
+    ctx = b.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    ctx.add_init_script(VIOLATION_HOOK)
+    p = ctx.new_page()
+    reqs, errs = [], []
+    p.on("request", lambda q: reqs.append(q.url))
+    p.on("console", lambda m: m.type == "error" and errs.append(m.text))
+    p.on("pageerror", lambda e: errs.append(str(e)))
+    r = p.goto(site)
+    csp = r.headers.get("content-security-policy", "")
+    check("首頁：CSP 標頭只有一條、沒有 script-src、frame-ancestors 'none'",
+          csp.count("default-src") == 1 and "script-src" not in csp and "frame-ancestors 'none'" in csp
+          and "connect-src 'none'" in csp, csp)
+    check("首頁：沒有任何 <script>", p.evaluate("document.scripts.length") == 0)
+    check("首頁：列出證件照浮水印", "證件照浮水印" in p.inner_text(".tools"))
+    check("首頁：頁尾有 IG 和公司名稱", "@ai.jamessh" in p.inner_text("footer") and "艾菲肯有限公司" in p.inner_text("footer"))
+    icon_ok = p.evaluate("[...document.images].every(i => i.complete && i.naturalWidth > 0)")
+    check("首頁：工具圖示載入成功", icon_ok)
+    check("首頁：只抓自己（同源）", all(u.startswith(site) for u in reqs), str(reqs))
+    check("首頁：沒有錯誤、沒有 CSP 違規", not errs and p.evaluate("window.__csp.length") == 0,
+          f"{errs} {p.evaluate('window.__csp')}")
+    overflow = p.evaluate("document.documentElement.scrollWidth > innerWidth")
+    check("首頁：手機寬度沒有左右捲動", not overflow)
+    p.screenshot(path=str(DOCS / "v8-hub.png"), full_page=True)
+    with p.expect_navigation():
+        p.click(".tool")
+    check("首頁點工具 → 進入 /watermark/", p.url == base, p.url)
+    r2 = p.goto(base)
+    csp2 = r2.headers.get("content-security-policy", "")
+    check("工具頁：CSP 標頭只有一條（沒跟首頁的合併）", csp2.count("default-src") == 1 and "script-src" in csp2, csp2)
+    p.goto(site.rstrip("/") + "/watermark")
+    check("/watermark 自動轉到 /watermark/", p.url == base, p.url)
+    r3 = p.goto(site + "no-such-page")
+    check("不存在的網址回 404 頁", r3.status == 404 and "找不到" in p.inner_text("h1"), str(r3.status))
+    ctx.close()
+
+
 def coach_checks(b, base):
     for key, ua in UAS.items():
         mobile = {"viewport": {"width": 390, "height": 844}, "device_scale_factor": 3, "is_mobile": True,
@@ -599,7 +637,7 @@ def coach_checks(b, base):
             p.screenshot(path=str(DOCS / "v5-line.png"))
             href = p.get_attribute("#coachLine", "href")
             check("［LINE］有「用 Safari 開啟」按鈕，網址帶 openExternalBrowser=1",
-                  p.is_visible("#coachLine") and href == "/?openExternalBrowser=1", str(href))
+                  p.is_visible("#coachLine") and href == "/watermark/?openExternalBrowser=1", str(href))
         if key == "android-ig":
             check("［IG］第一步有「複製網址」按鈕", p.is_visible("#coachCopy"))
             p.click("#coachCopy")
@@ -652,7 +690,7 @@ def coach_checks(b, base):
     check("［電腦］一開始看不到下載鈕（收在「為什麼可以放心」裡）", not p.is_visible("#selfDl"))
     p.click("#safe > summary")
     check("［電腦］展開後顯示「下載整個工具（電腦版）」、指向自己",
-          p.is_visible("#selfDl") and p.get_attribute("#selfDl", "href") == "/" and not p.is_visible("#selfDlMobile"))
+          p.is_visible("#selfDl") and p.get_attribute("#selfDl", "href") == "/watermark/" and not p.is_visible("#selfDlMobile"))
     p.locator("#selfDlBox").scroll_into_view_if_needed()
     p.screenshot(path=str(DOCS / "v4-desktop-download.png"))
     to_step4(p)
@@ -818,7 +856,7 @@ def main():
     r = subprocess.run([sys.executable, str(ROOT / "tools" / "update_csp.py"), "--check"])
     check("CSP hash 與內嵌程式一致", r.returncode == 0)
     hdr = (ROOT / "public" / "_headers").read_text(encoding="utf-8")
-    html = (ROOT / "public" / "index.html").read_text(encoding="utf-8")
+    html = (ROOT / "public" / "watermark" / "index.html").read_text(encoding="utf-8")
     for name, text in (("_headers", hdr), ("<meta>", html)):
         check(f"{name} CSP 仍是 connect-src 'none'、worker-src 'none'",
               "connect-src 'none'" in text and "worker-src 'none'" in text and "unsafe-" not in text)
@@ -827,7 +865,8 @@ def main():
     port = free_port()
     server = subprocess.Popen([sys.executable, str(ROOT / "tools" / "serve.py"), str(port)],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    base = f"http://127.0.0.1:{port}/"
+    site = f"http://127.0.0.1:{port}/"
+    base = site + "watermark/"
     for _ in range(50):
         try:
             socket.create_connection(("127.0.0.1", port), timeout=0.2).close()
@@ -934,6 +973,9 @@ def main():
             # ---- PWA ----
             pwa_checks(pw, base, tmp)
 
+            # ---- 首頁（工具目錄）、404、網址轉向 ----
+            hub_checks(browser, site, base)
+
             # ---- 不支援 Ed25519 的瀏覽器：改用 ECDSA P-256 ----
             cx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True,
                                      accept_downloads=True)
@@ -967,7 +1009,7 @@ def main():
             # 模擬「下載整個工具」：只把那一個 HTML 放到別的資料夾
             single = tmp / "offline" / "證件照浮水印.html"
             single.parent.mkdir()
-            shutil.copy(ROOT / "public" / "index.html", single)
+            shutil.copy(ROOT / "public" / "watermark" / "index.html", single)
             p2.goto(single.as_uri())
             check("file:// 顯示「離線版」、不顯示下載鈕", p2.is_visible("#offlineNote") and not p2.is_visible("#selfDl"))
             cdp2 = ctx2.new_cdp_session(p2)
