@@ -22,10 +22,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / "public"
 SITE = "https://tools.alphacurve.io"
 REPO = "https://github.com/JamesShieh0510/id-watermark"
-PAGES = [("/", "index.html", "/"), ("/watermark/", "watermark/index.html", "/watermark/*")]
+PAGES = [("/", "index.html", "/"), ("/watermark/", "watermark/index.html", "/watermark/*"),
+         ("/reports/anthropic-agents/", "reports/anthropic-agents/index.html", "/reports/*")]
 HEADERS = ["content-security-policy", "strict-transport-security", "x-content-type-options", "x-frame-options",
            "referrer-policy", "cross-origin-opener-policy", "cross-origin-resource-policy", "permissions-policy",
-           "cache-control", "set-cookie", "speculation-rules"]
+           "cache-control", "x-robots-tag", "set-cookie", "speculation-rules"]
 
 
 def expected_headers():

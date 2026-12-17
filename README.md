@@ -126,6 +126,9 @@ public/            ← 要部署的只有這個資料夾（線上是 tools.alpha
   watermark/       ← 證件照浮水印（tools.alphacurve.io/watermark/）
     index.html     ← 整個工具（HTML + CSS + JS + QR 編解碼都在這一個檔，約 105 KB）
     manifest.webmanifest, icons/  ← 安裝成 App 用（離線單檔不需要）
+  reports/         ← IG 贈品報告（不列在首頁／sitemap，noindex；只給拿到連結的人）
+    anthropic-agents/  ← 「AI 代理也會開會開不完？」index.html＋report.pdf
+                          原始檔在 ~/video-work/reports/anthropic-agents/（src.html → build.py），這裡只放輸出，不要直接改
 tools/
   update_csp.py    ← 改了頁面的程式或樣式後，重新計算每個頁面的 CSP hash
   serve.py         ← 本機預覽（會套用 _headers，跟線上一致）
