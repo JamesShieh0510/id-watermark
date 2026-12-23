@@ -16,6 +16,8 @@ import update_csp
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LEVELS = ROOT / "game" / "levels.json"
+VOICE = ROOT / "game" / "voice-script.json"
+VOICE_DIR = ROOT / "public" / "hacker-game" / "voice"
 PAGE = ROOT / "public" / "hacker-game" / "index.html"
 DATA_RE = re.compile(r'(<script type="application/json" id="levels">).*?(</script>)', re.S)
 
@@ -117,19 +119,41 @@ def validate(data):
     return errs
 
 
+def screen_text(lv, event):
+    """語音清單的 event（talk[0]、caption[1]、thanks）對應到畫面上的哪句話。"""
+    name, _, i = event.rstrip("]").partition("[")
+    texts = {"talk": lv["talk"], "thanks": [lv["thanks"]],
+             "caption": [b["text"] for b in lv.get("blocks", []) if b["type"] == "caption"]}.get(name, [])
+    return texts[int(i or 0)] if int(i or 0) < len(texts) else None
+
+
+def validate_voice(data):
+    """語音要跟畫面上的字一致，而且 A、B 兩版的檔案都在。"""
+    levels, errs = {lv["id"]: lv for lv in data["levels"]}, []
+    for x in json.loads(VOICE.read_text(encoding="utf-8"))["lines"]:
+        if x["level"] != "common" and (x["level"] not in levels or screen_text(levels[x["level"]], x["event"]) != x["screen"]):
+            errs.append(f"[語音] {x['file']} 跟畫面上的字不一樣，要重新配音")
+        errs += [f"[語音] 缺少 {v}/{x['file']}" for v in "AB" if not (VOICE_DIR / v / x["file"]).is_file()]
+    return errs
+
+
 def public_data(data):
     """放進頁面的資料：只留啟用的關卡，照章節和排名排好，去掉內部欄位。"""
     order = [c["id"] for c in data["chapters"]]
+    voice = {}
+    for x in json.loads(VOICE.read_text(encoding="utf-8"))["lines"]:
+        voice.setdefault(x["level"], []).append({"e": x["event"], "c": x["character"], "f": x["file"]})
     levels = []
     for lv in data["levels"]:
         if lv.get("enabled"):
             out = {k: v for k, v in lv.items() if k not in ("enabled", "sources", "rank")}
             out["chapter"] = "top" if lv.get("rank") else lv["chapter"]
+            out["voice"] = voice.get(lv["id"], [])
             levels.append((order.index(out["chapter"]), lv.get("rank") or 0, out))
     levels = [x[2] for x in sorted(levels, key=lambda x: x[:2])]     # 排序是穩定的，同章照檔案順序
     used = {lv["chapter"] for lv in levels}
     text = json.dumps({"chapters": [c for c in data["chapters"] if c["id"] in used],
-                       "cast": data["cast"], "medals": data["medals"], "levels": levels}, ensure_ascii=False, separators=(",", ":"))
+                       "cast": data["cast"], "medals": data["medals"], "voice": voice["common"], "levels": levels}, ensure_ascii=False, separators=(",", ":"))
     return text.replace("<", "\\u003c")
 
 
@@ -142,7 +166,7 @@ def embed(html, payload):
 
 def main() -> int:
     data = json.loads(LEVELS.read_text(encoding="utf-8"))
-    errs = validate(data)
+    errs = validate(data) or validate_voice(data)
     if errs:
         print("\n".join("✗ " + e for e in errs))
         return 1

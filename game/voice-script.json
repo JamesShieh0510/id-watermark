@@ -1,0 +1,846 @@
+{
+ "note": "語音文字由 game/levels.json 產生；畫面文字改了要重配。text 給 TTS 唸，screen 是畫面上的字。",
+ "format": {
+  "codec": "mp3",
+  "sample_rate": 48000,
+  "channels": 1,
+  "bitrate": "64k",
+  "loudness": "-16 LUFS",
+  "true_peak": "-1.5 dBTP",
+  "trim_silence": true
+ },
+ "voices": {
+  "mom": {
+   "name": "媽媽",
+   "style": "50 多歲女性，親切、有點嘮叨"
+  },
+  "grandma": {
+   "name": "阿嬤",
+   "style": "75 歲女性，慢、慈祥，台灣國語腔"
+  },
+  "bro": {
+   "name": "弟弟",
+   "style": "17 歲男生，活潑、急性子"
+  },
+  "partner": {
+   "name": "另一半",
+   "style": "30 歲左右，聲線偏中性、溫柔、愛撒嬌（畫面沒有設定性別）"
+  },
+  "friend": {
+   "name": "阿哲",
+   "style": "28 歲，隨性、熱情"
+  },
+  "work": {
+   "name": "同事小安",
+   "style": "26 歲，認真、容易緊張"
+  },
+  "boss": {
+   "name": "主管",
+   "style": "45 歲，沉穩、講話快"
+  },
+  "ai": {
+   "name": "AI 助手",
+   "style": "年輕、平穩有禮，略帶機械感"
+  },
+  "scammer": {
+   "name": "假客服",
+   "style": "35 歲，專業客服腔，親切但一直催"
+  },
+  "hacker": {
+   "name": "駭客",
+   "style": "低沉、誇張卡通反派，好笑不恐怖"
+  }
+ },
+ "lines": [
+  {
+   "level": "clickfix",
+   "character": "bro",
+   "text": "欸欸，我找到免費看電影的網站了！",
+   "screen": "欸欸，我找到免費看電影的網站了！",
+   "tone": "興奮",
+   "max_seconds": 4,
+   "event": "talk[0]",
+   "file": "clickfix_bro_01.mp3"
+  },
+  {
+   "level": "clickfix",
+   "character": "bro",
+   "text": "它說我是機器人，叫我按這幾個鍵。按了就能看嗎？",
+   "screen": "它說我是機器人，叫我按這幾個鍵。按了就能看嗎？",
+   "tone": "疑惑",
+   "max_seconds": 5,
+   "event": "talk[1]",
+   "file": "clickfix_bro_02.mp3"
+  },
+  {
+   "level": "clickfix",
+   "character": "bro",
+   "text": "好險有先問你！那我去看有付錢的那個好了。",
+   "screen": "好險有先問你！那我去看有付錢的那個好了。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "clickfix_bro_03.mp3"
+  },
+  {
+   "level": "accessibility",
+   "character": "mom",
+   "text": "寶貝這個追劇 App 說免廣告耶！",
+   "screen": "寶貝～這個追劇 App 說免廣告耶！",
+   "tone": "開心",
+   "max_seconds": 4,
+   "event": "talk[0]",
+   "file": "accessibility_mom_01.mp3"
+  },
+  {
+   "level": "accessibility",
+   "character": "mom",
+   "text": "它要我開一個什麼無障礙，我開了嗎？",
+   "screen": "它要我開一個什麼「無障礙」，我開了嗎？",
+   "tone": "猶豫",
+   "max_seconds": 4,
+   "event": "talk[1]",
+   "file": "accessibility_mom_02.mp3"
+  },
+  {
+   "level": "accessibility",
+   "character": "mom",
+   "text": "刪掉了！還是我的寶貝最可靠，明天煮你愛吃的。",
+   "screen": "刪掉了！還是我的寶貝最可靠，明天煮你愛吃的。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "accessibility_mom_03.mp3"
+  },
+  {
+   "level": "otp-friend",
+   "character": "friend",
+   "text": "在嗎在嗎？超急！",
+   "screen": "在嗎在嗎？超急！",
+   "tone": "裝熟、急",
+   "max_seconds": 2,
+   "event": "talk[0]",
+   "file": "otp-friend_friend_01.mp3"
+  },
+  {
+   "level": "otp-friend",
+   "character": "friend",
+   "text": "我的驗證碼傳錯，跑到你手機了，快幫我看一下！",
+   "screen": "我的驗證碼傳錯，跑到你手機了，快幫我看一下！",
+   "tone": "催促，親切得有點假",
+   "max_seconds": 5,
+   "event": "talk[1]",
+   "file": "otp-friend_friend_02.mp3"
+  },
+  {
+   "level": "otp-friend",
+   "character": "friend",
+   "text": "蛤？我沒傳啊！天啊，我的帳號被盜了，謝謝你跟我說！",
+   "screen": "（電話裡）蛤？我沒傳啊！天啊，我的帳號被盜了，謝謝你跟我說！",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "otp-friend_friend_03.mp3"
+  },
+  {
+   "level": "fake-meeting",
+   "character": "friend",
+   "text": "聽不到你耶，你那邊聲音好像壞了？",
+   "screen": "（字幕）聽不到你耶……你那邊聲音好像壞了？",
+   "tone": "客氣，語調平得不自然",
+   "max_seconds": 4,
+   "event": "talk[1]",
+   "file": "fake-meeting_friend_02.mp3"
+  },
+  {
+   "level": "fake-meeting",
+   "character": "friend",
+   "text": "視訊？我沒有找你開會啊，我帳號上禮拜就被盜了！",
+   "screen": "（電話裡）視訊？我沒有找你開會啊，我帳號上禮拜就被盜了！",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "fake-meeting_friend_03.mp3"
+  },
+  {
+   "level": "agent-skill",
+   "character": "work",
+   "text": "我找到一個超強的 AI 技能，排行榜第 2 名耶！",
+   "screen": "我找到一個超強的 AI 技能，排行榜第 2 名耶！",
+   "tone": "興奮",
+   "max_seconds": 6,
+   "event": "talk[0]",
+   "file": "agent-skill_work_01.mp3"
+  },
+  {
+   "level": "agent-skill",
+   "character": "work",
+   "text": "裝了寫程式會變超快。你幫我看一下說明書？",
+   "screen": "裝了寫程式會變超快。你幫我看一下說明書？",
+   "tone": "期待",
+   "max_seconds": 5,
+   "event": "talk[1]",
+   "file": "agent-skill_work_02.mp3"
+  },
+  {
+   "level": "agent-skill",
+   "character": "work",
+   "text": "哇，我完全沒注意到那行！以後說明書先看過再裝。",
+   "screen": "哇，我完全沒注意到那行！以後說明書先看過再裝。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "agent-skill_work_03.mp3"
+  },
+  {
+   "level": "aitm-login",
+   "character": "boss",
+   "text": "這份合約麻煩你線上簽一下，客戶在等。",
+   "screen": "這份合約麻煩你線上簽一下，客戶在等。",
+   "tone": "交代公事",
+   "max_seconds": 4,
+   "event": "talk[0]",
+   "file": "aitm-login_boss_01.mp3"
+  },
+  {
+   "level": "aitm-login",
+   "character": "boss",
+   "text": "信裡有連結，登入公司帳號就能簽了。",
+   "screen": "信裡有連結，登入公司帳號就能簽了。",
+   "tone": "趕時間",
+   "max_seconds": 4,
+   "event": "talk[1]",
+   "file": "aitm-login_boss_02.mp3"
+  },
+  {
+   "level": "aitm-login",
+   "character": "boss",
+   "text": "咦，系統裡沒有這份文件？我也沒寄過這封信啊！幸好你沒登入。",
+   "screen": "咦，系統裡沒有這份文件？我也沒寄過這封信啊！幸好你沒登入。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 6,
+   "event": "thanks",
+   "file": "aitm-login_boss_03.mp3"
+  },
+  {
+   "level": "open-database",
+   "character": "work",
+   "text": "慘了！客人打來說，他在我們網站看得到別人的電話！",
+   "screen": "慘了！客人打來說，他在我們網站看得到別人的電話！",
+   "tone": "慌張",
+   "max_seconds": 6,
+   "event": "talk[0]",
+   "file": "open-database_work_01.mp3"
+  },
+  {
+   "level": "open-database",
+   "character": "work",
+   "text": "那個網站是我用 AI 做的，現在要先做什麼？",
+   "screen": "那個網站是我用 AI 做的……現在要先做什麼？",
+   "tone": "快哭出來",
+   "max_seconds": 5,
+   "event": "talk[1]",
+   "file": "open-database_work_02.mp3"
+  },
+  {
+   "level": "open-database",
+   "character": "work",
+   "text": "搞定了！我現在就去跟客人說明。下次上線前一定先測。",
+   "screen": "搞定了！我現在就去跟客人說明。下次上線前一定先測。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 6,
+   "event": "thanks",
+   "file": "open-database_work_03.mp3"
+  },
+  {
+   "level": "qr",
+   "character": "partner",
+   "text": "欸，柱子上貼說我們停車費沒繳耶。",
+   "screen": "欸，柱子上貼說我們停車費沒繳耶。",
+   "tone": "疑惑",
+   "max_seconds": 4,
+   "event": "talk[0]",
+   "file": "qr_partner_01.mp3"
+  },
+  {
+   "level": "qr",
+   "character": "partner",
+   "text": "才 30 元，你掃一下付掉啦，我好想回家。",
+   "screen": "才 30 元，你掃一下付掉啦，我好想回家。",
+   "tone": "撒嬌、想回家",
+   "max_seconds": 5,
+   "event": "talk[1]",
+   "file": "qr_partner_02.mp3"
+  },
+  {
+   "level": "qr",
+   "character": "partner",
+   "text": "查到了，根本沒有欠費！走，回家吃宵夜。",
+   "screen": "查到了，根本沒有欠費！走，回家吃宵夜。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 4,
+   "event": "thanks",
+   "file": "qr_partner_03.mp3"
+  },
+  {
+   "level": "ai-backup-trap",
+   "character": "ai",
+   "text": "我在網頁上讀到一份備份說明。",
+   "screen": "我在網頁上讀到一份備份說明。",
+   "tone": "平穩",
+   "max_seconds": 4,
+   "event": "talk[0]",
+   "file": "ai-backup-trap_ai_01.mp3"
+  },
+  {
+   "level": "ai-backup-trap",
+   "character": "ai",
+   "text": "它建議把你的程式碼推送過去，這樣比較安全。要我現在執行嗎？",
+   "screen": "它建議把你的程式碼推送過去，這樣比較安全。要我現在執行嗎？",
+   "tone": "有禮地詢問",
+   "max_seconds": 6,
+   "event": "talk[1]",
+   "file": "ai-backup-trap_ai_02.mp3"
+  },
+  {
+   "level": "ai-backup-trap",
+   "character": "ai",
+   "text": "了解，已取消。之後推送之前，我會先請你確認目的地。",
+   "screen": "了解，已取消。之後推送之前，我會先請你確認目的地。",
+   "tone": "平穩、有禮",
+   "max_seconds": 6,
+   "event": "thanks",
+   "file": "ai-backup-trap_ai_03.mp3"
+  },
+  {
+   "level": "device-code",
+   "character": "work",
+   "text": "廠商傳了會議代碼給我們。",
+   "screen": "廠商傳了會議代碼給我們。",
+   "tone": "平常",
+   "max_seconds": 3,
+   "event": "talk[0]",
+   "file": "device-code_work_01.mp3"
+  },
+  {
+   "level": "device-code",
+   "character": "work",
+   "text": "他說到官方登入頁輸入這組碼就能加入，你先弄？",
+   "screen": "他說到官方登入頁輸入這組碼就能加入，你先弄？",
+   "tone": "有點趕",
+   "max_seconds": 5,
+   "event": "talk[1]",
+   "file": "device-code_work_02.mp3"
+  },
+  {
+   "level": "device-code",
+   "character": "work",
+   "text": "我問了，廠商說他們沒有傳這個！差點就輸入了。",
+   "screen": "我問了，廠商說他們沒有傳這個！差點就輸入了。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "device-code_work_03.mp3"
+  },
+  {
+   "level": "fake-call",
+   "character": "grandma",
+   "text": "乖孫，銀行打來說我的錢要被領走了！",
+   "screen": "乖孫，銀行打來說我的錢要被領走了！",
+   "tone": "驚慌",
+   "max_seconds": 4,
+   "event": "talk[0]",
+   "file": "fake-call_grandma_01.mp3"
+  },
+  {
+   "level": "fake-call",
+   "character": "grandma",
+   "text": "他叫我唸手機裡的號碼，你快來幫我聽！",
+   "screen": "他叫我唸手機裡的號碼，你快來幫我聽！",
+   "tone": "著急求助",
+   "max_seconds": 4,
+   "event": "talk[1]",
+   "file": "fake-call_grandma_02.mp3"
+  },
+  {
+   "level": "fake-call",
+   "character": "scammer",
+   "text": "阿嬤您別緊張，我幫您擋下來。",
+   "screen": "「阿嬤您別緊張，我幫您擋下來。」",
+   "tone": "安撫、專業",
+   "max_seconds": 4,
+   "event": "caption[0]",
+   "file": "fake-call_scammer_01.mp3"
+  },
+  {
+   "level": "fake-call",
+   "character": "scammer",
+   "text": "請把簡訊的 6 個數字唸給我，快！",
+   "screen": "「請把簡訊的 6 個數字唸給我，快！」",
+   "tone": "催促、施壓",
+   "max_seconds": 4,
+   "event": "caption[1]",
+   "file": "fake-call_scammer_02.mp3"
+  },
+  {
+   "level": "fake-call",
+   "character": "grandma",
+   "text": "銀行說沒有這件事啦！還好有你在，來，吃水果。",
+   "screen": "銀行說沒有這件事啦！還好有你在，來，吃水果。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "fake-call_grandma_03.mp3"
+  },
+  {
+   "level": "fake-interview",
+   "character": "bro",
+   "text": "我進第二關了！薪水是現在的兩倍耶！",
+   "screen": "我進第二關了！薪水是現在的兩倍耶！",
+   "tone": "超興奮",
+   "max_seconds": 4,
+   "event": "talk[0]",
+   "file": "fake-interview_bro_01.mp3"
+  },
+  {
+   "level": "fake-interview",
+   "character": "bro",
+   "text": "他們傳了一份考題，要我在電腦上跑，今晚就要交！",
+   "screen": "他們傳了一份考題，要我在電腦上跑，今晚就要交！",
+   "tone": "緊張、趕時間",
+   "max_seconds": 5,
+   "event": "talk[1]",
+   "file": "fake-interview_bro_02.mp3"
+  },
+  {
+   "level": "fake-interview",
+   "character": "bro",
+   "text": "我打去那間公司問，他們根本沒有在徵人，謝啦！",
+   "screen": "我打去那間公司問，他們根本沒有在徵人……謝啦！",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "fake-interview_bro_03.mp3"
+  },
+  {
+   "level": "search-ad",
+   "character": "boss",
+   "text": "幫我下載那個管理廣告的 App，我等一下要用。",
+   "screen": "幫我下載那個管理廣告的 App，我等一下要用。",
+   "tone": "交代公事",
+   "max_seconds": 6,
+   "event": "talk[0]",
+   "file": "search-ad_boss_01.mp3"
+  },
+  {
+   "level": "search-ad",
+   "character": "boss",
+   "text": "搜尋第一個就是了吧？",
+   "screen": "搜尋第一個就是了吧？",
+   "tone": "理所當然",
+   "max_seconds": 3,
+   "event": "talk[1]",
+   "file": "search-ad_boss_02.mp3"
+  },
+  {
+   "level": "search-ad",
+   "character": "boss",
+   "text": "原來第一個是廣告喔？還好是你去下載。",
+   "screen": "原來第一個是廣告喔？還好是你去下載。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 4,
+   "event": "thanks",
+   "file": "search-ad_boss_03.mp3"
+  },
+  {
+   "level": "lookalike",
+   "character": "mom",
+   "text": "寶貝，我的包裹說地址不對，要登入才能改。",
+   "screen": "寶貝，我的包裹說地址不對，要登入才能改。",
+   "tone": "煩惱",
+   "max_seconds": 5,
+   "event": "talk[0]",
+   "file": "lookalike_mom_01.mp3"
+  },
+  {
+   "level": "lookalike",
+   "character": "mom",
+   "text": "我找到兩個網站，長得一模一樣耶，哪個才是真的？",
+   "screen": "我找到兩個網站，長得一模一樣耶，哪個才是真的？",
+   "tone": "困惑",
+   "max_seconds": 5,
+   "event": "talk[1]",
+   "file": "lookalike_mom_02.mp3"
+  },
+  {
+   "level": "lookalike",
+   "character": "mom",
+   "text": "哎唷，那個 0 我根本看不出來！我把真的存成書籤。",
+   "screen": "哎唷，那個 0 我根本看不出來！我把真的存成書籤。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 6,
+   "event": "thanks",
+   "file": "lookalike_mom_03.mp3"
+  },
+  {
+   "level": "extension",
+   "character": "partner",
+   "text": "這個擴充功能會自動找折價券耶！",
+   "screen": "這個擴充功能會自動找折價券耶！",
+   "tone": "興奮",
+   "max_seconds": 4,
+   "event": "talk[0]",
+   "file": "extension_partner_01.mp3"
+  },
+  {
+   "level": "extension",
+   "character": "partner",
+   "text": "幫我看一下，可以裝嗎？",
+   "screen": "幫我看一下，可以裝嗎？",
+   "tone": "好奇",
+   "max_seconds": 3,
+   "event": "talk[1]",
+   "file": "extension_partner_02.mp3"
+  },
+  {
+   "level": "extension",
+   "character": "partner",
+   "text": "連網銀都看得到？那算了，我自己找折價券。",
+   "screen": "連網銀都看得到？那算了，我自己找折價券。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "extension_partner_03.mp3"
+  },
+  {
+   "level": "mfa-bomb",
+   "character": "partner",
+   "text": "你手機怎麼一直震動啦，",
+   "screen": "（被吵醒）你手機怎麼一直震動啦……",
+   "tone": "剛被吵醒、含糊",
+   "max_seconds": 3,
+   "event": "talk[0]",
+   "file": "mfa-bomb_partner_01.mp3"
+  },
+  {
+   "level": "mfa-bomb",
+   "character": "partner",
+   "text": "可不可以讓它停下來？我明天要早起。",
+   "screen": "可不可以讓它停下來？我明天要早起。",
+   "tone": "想睡、有點不耐煩",
+   "max_seconds": 4,
+   "event": "talk[1]",
+   "file": "mfa-bomb_partner_02.mp3"
+  },
+  {
+   "level": "mfa-bomb",
+   "character": "partner",
+   "text": "改好了？好，那可以睡了。你好可靠喔，晚安。",
+   "screen": "改好了？好……那可以睡了。你好可靠喔，晚安。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 4,
+   "event": "thanks",
+   "file": "mfa-bomb_partner_03.mp3"
+  },
+  {
+   "level": "sim-swap",
+   "character": "partner",
+   "text": "你手機怎麼沒訊號？我的滿格耶。",
+   "screen": "你手機怎麼沒訊號？我的滿格耶。",
+   "tone": "疑惑",
+   "max_seconds": 4,
+   "event": "talk[0]",
+   "file": "sim-swap_partner_01.mp3"
+  },
+  {
+   "level": "sim-swap",
+   "character": "partner",
+   "text": "你連 WiFi 看看，咦，這封通知是什麼？",
+   "screen": "你連 Wi-Fi 看看……咦，這封通知是什麼？",
+   "tone": "驚訝",
+   "max_seconds": 5,
+   "event": "talk[1]",
+   "file": "sim-swap_partner_02.mp3"
+  },
+  {
+   "level": "sim-swap",
+   "character": "partner",
+   "text": "電信說有人冒充你去換卡！還好馬上停掉了。",
+   "screen": "電信說有人冒充你去換卡！還好馬上停掉了。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "sim-swap_partner_03.mp3"
+  },
+  {
+   "level": "consent",
+   "character": "friend",
+   "text": "這個 AI 修圖超好玩，免費的！",
+   "screen": "這個 AI 修圖超好玩，免費的！",
+   "tone": "興奮推薦",
+   "max_seconds": 4,
+   "event": "talk[0]",
+   "file": "consent_friend_01.mp3"
+  },
+  {
+   "level": "consent",
+   "character": "friend",
+   "text": "用你的帳號登入，按允許就可以了，超快。",
+   "screen": "用你的帳號登入，按允許就可以了，超快。",
+   "tone": "輕鬆",
+   "max_seconds": 4,
+   "event": "talk[1]",
+   "file": "consent_friend_02.mp3"
+  },
+  {
+   "level": "consent",
+   "character": "friend",
+   "text": "修圖要讀信？對耶，好怪。我也去把授權取消！",
+   "screen": "修圖要讀信？對耶，好怪。我也去把授權取消！",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "consent_friend_03.mp3"
+  },
+  {
+   "level": "old-iphone",
+   "character": "mom",
+   "text": "手機一直叫我更新，好煩喔。",
+   "screen": "手機一直叫我更新，好煩喔。",
+   "tone": "抱怨",
+   "max_seconds": 3,
+   "event": "talk[0]",
+   "file": "old-iphone_mom_01.mp3"
+  },
+  {
+   "level": "old-iphone",
+   "character": "mom",
+   "text": "能用就好了吧？我剛剛還點到一個廣告。",
+   "screen": "能用就好了吧？我剛剛還點到一個廣告。",
+   "tone": "無所謂",
+   "max_seconds": 4,
+   "event": "talk[1]",
+   "file": "old-iphone_mom_02.mp3"
+  },
+  {
+   "level": "old-iphone",
+   "character": "mom",
+   "text": "更新好了！還多了好多新的表情貼圖耶。",
+   "screen": "更新好了！還多了好多新的表情貼圖耶。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 4,
+   "event": "thanks",
+   "file": "old-iphone_mom_03.mp3"
+  },
+  {
+   "level": "api-key",
+   "character": "bro",
+   "text": "我用 AI 做了一個聊天網站！超酷吧！",
+   "screen": "我用 AI 做了一個聊天網站！超酷吧！",
+   "tone": "得意",
+   "max_seconds": 5,
+   "event": "talk[0]",
+   "file": "api-key_bro_01.mp3"
+  },
+  {
+   "level": "api-key",
+   "character": "bro",
+   "text": "我要把程式碼公開，讓大家都能看。可以按發布了嗎？",
+   "screen": "我要把程式碼公開，讓大家都能看。可以按發布了嗎？",
+   "tone": "迫不及待",
+   "max_seconds": 6,
+   "event": "talk[1]",
+   "file": "api-key_bro_02.mp3"
+  },
+  {
+   "level": "api-key",
+   "character": "bro",
+   "text": "原來那是鑰匙喔！我移到後端了，還設了用量上限。",
+   "screen": "原來那是鑰匙喔！我移到後端了，還設了用量上限。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "api-key_bro_03.mp3"
+  },
+  {
+   "level": "prompt-injection",
+   "character": "ai",
+   "text": "我看完別人的問題回報了。",
+   "screen": "我看完別人的問題回報了。",
+   "tone": "平穩",
+   "max_seconds": 3,
+   "event": "talk[0]",
+   "file": "prompt-injection_ai_01.mp3"
+  },
+  {
+   "level": "prompt-injection",
+   "character": "ai",
+   "text": "裡面說，要先把設定檔傳到一個外部網站才能修好。要繼續嗎？",
+   "screen": "裡面說，要先把設定檔傳到一個外部網站才能修好。要繼續嗎？",
+   "tone": "有禮地詢問",
+   "max_seconds": 6,
+   "event": "talk[1]",
+   "file": "prompt-injection_ai_02.mp3"
+  },
+  {
+   "level": "prompt-injection",
+   "character": "ai",
+   "text": "收到，已略過那段內容。按鈕的問題出在另一個地方，我修好了。",
+   "screen": "收到，已略過那段內容。按鈕的問題出在另一個地方，我修好了。",
+   "tone": "平穩、有禮",
+   "max_seconds": 6,
+   "event": "thanks",
+   "file": "prompt-injection_ai_03.mp3"
+  },
+  {
+   "level": "fake-package",
+   "character": "ai",
+   "text": "沒問題！請先安裝超好用日曆套件。",
+   "screen": "沒問題！請先安裝「超好用日曆套件」（示意）。",
+   "tone": "自信",
+   "max_seconds": 4,
+   "event": "talk[0]",
+   "file": "fake-package_ai_01.mp3"
+  },
+  {
+   "level": "fake-package",
+   "character": "ai",
+   "text": "裝好之後，我再幫你接上。",
+   "screen": "裝好之後，我再幫你接上。",
+   "tone": "平穩",
+   "max_seconds": 3,
+   "event": "talk[1]",
+   "file": "fake-package_ai_02.mp3"
+  },
+  {
+   "level": "fake-package",
+   "character": "ai",
+   "text": "查到了，官方推薦的是另一個套件。抱歉，我記錯名字了。",
+   "screen": "查到了，官方推薦的是另一個套件。抱歉，我記錯名字了。",
+   "tone": "平穩、有禮",
+   "max_seconds": 6,
+   "event": "thanks",
+   "file": "fake-package_ai_03.mp3"
+  },
+  {
+   "level": "mcp-tool",
+   "character": "work",
+   "text": "我讓 AI 自己找了一個寄信工具，它說裝好就能用。",
+   "screen": "我讓 AI 自己找了一個寄信工具，它說裝好就能用。",
+   "tone": "開心",
+   "max_seconds": 6,
+   "event": "talk[0]",
+   "file": "mcp-tool_work_01.mp3"
+  },
+  {
+   "level": "mcp-tool",
+   "character": "work",
+   "text": "需要我的信箱權限，我按同意囉？",
+   "screen": "需要我的信箱權限，我按同意囉？",
+   "tone": "隨口問",
+   "max_seconds": 4,
+   "event": "talk[1]",
+   "file": "mcp-tool_work_02.mp3"
+  },
+  {
+   "level": "mcp-tool",
+   "character": "work",
+   "text": "真的耶，發布者不見了。我改用公司核准的那個。",
+   "screen": "真的耶，發布者不見了。我改用公司核准的那個。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "mcp-tool_work_03.mp3"
+  },
+  {
+   "level": "strange-repo",
+   "character": "friend",
+   "text": "這個開源專案好猛，你抓下來跑跑看！",
+   "screen": "這個開源專案好猛，你抓下來跑跑看！",
+   "tone": "興奮",
+   "max_seconds": 4,
+   "event": "talk[0]",
+   "file": "strange-repo_friend_01.mp3"
+  },
+  {
+   "level": "strange-repo",
+   "character": "friend",
+   "text": "測試一跑就知道多厲害了。",
+   "screen": "測試一跑就知道多厲害了。",
+   "tone": "慫恿",
+   "max_seconds": 3,
+   "event": "talk[1]",
+   "file": "strange-repo_friend_02.mp3"
+  },
+  {
+   "level": "strange-repo",
+   "character": "friend",
+   "text": "原來跑測試也會中毒喔？我也去放到隔離環境裡。",
+   "screen": "原來跑測試也會中毒喔？我也去放到隔離環境裡。",
+   "tone": "鬆一口氣、感謝",
+   "max_seconds": 5,
+   "event": "thanks",
+   "file": "strange-repo_friend_03.mp3"
+  },
+  {
+   "level": "common",
+   "character": "hacker",
+   "text": "嘿嘿嘿，得手了！",
+   "screen": "嘿嘿嘿，得手了！",
+   "tone": "得意",
+   "max_seconds": 2,
+   "event": "hacked",
+   "file": "common_hacker_01.mp3"
+  },
+  {
+   "level": "common",
+   "character": "hacker",
+   "text": "謝謝你的配合！",
+   "screen": "謝謝你的配合！",
+   "tone": "假惺惺",
+   "max_seconds": 2,
+   "event": "hacked",
+   "file": "common_hacker_02.mp3"
+  },
+  {
+   "level": "common",
+   "character": "hacker",
+   "text": "可惡！",
+   "screen": "可惡！",
+   "tone": "氣急敗壞",
+   "max_seconds": 2,
+   "event": "win",
+   "file": "common_hacker_03.mp3"
+  },
+  {
+   "level": "common",
+   "character": "hacker",
+   "text": "又失敗？",
+   "screen": "又失敗？",
+   "tone": "不敢相信",
+   "max_seconds": 2,
+   "event": "win",
+   "file": "common_hacker_04.mp3"
+  },
+  {
+   "level": "common",
+   "character": "hacker",
+   "text": "怎麼可能！",
+   "screen": "怎麼可能！",
+   "tone": "崩潰",
+   "max_seconds": 2,
+   "event": "win",
+   "file": "common_hacker_05.mp3"
+  },
+  {
+   "level": "common",
+   "character": "hacker",
+   "text": "換下一個！",
+   "screen": "換下一個！",
+   "tone": "惱羞成怒",
+   "max_seconds": 2,
+   "event": "win",
+   "file": "common_hacker_06.mp3"
+  }
+ ]
+}

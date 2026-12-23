@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """防駭互動遊戲測試：每一關的每個選項都走過，並檢查計分、勳章、隱私和版面。
 
-    ~/video-work/.venv/bin/python tests/game.py            # 五段同時跑
-    ~/video-work/.venv/bin/python tests/game.py levels     # 只跑一段：levels、medals、motion、small、desktop
+    ~/video-work/.venv/bin/python tests/game.py            # 六段同時跑
+    ~/video-work/.venv/bin/python tests/game.py levels     # 只跑一段：levels、medals、motion、voice、small、desktop
 截圖存到 docs/game-*.png
 """
 import json
@@ -19,7 +19,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import build_game
 
-PARTS = ("levels", "medals", "motion", "small", "desktop")
+PARTS = ("levels", "medals", "motion", "voice", "small", "desktop")
 if len(sys.argv) < 2:
     procs = [subprocess.Popen([sys.executable, __file__, x], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for x in PARTS]
     for x, pr in zip(PARTS, procs):
@@ -284,8 +284,51 @@ try:
             q.reload(); q.click("#startButtons button >> nth=0")
             check("重新整理也不會拿回倒數機會（錯誤次數有存）", not q.is_visible("#timer"))
             m.close()
+        if PART == "voice":
+            check("聲音預設關閉，開頭有標示 AI 合成", "語音和音效：關" in p.inner_text("#prefSound") and "語音為 AI 合成" in p.inner_text("#start"))
+            p.click("#startButtons button"); p.wait_for_timeout(300)
+            check("沒開聲音時不會下載任何語音", not any("/voice/" in u for u in reqs))
+            heard = lambda: [u.split("/voice/")[1] for u in reqs if "/voice/" in u]
+            files = lambda l, *kinds: [v["f"] for v in l["voice"] if v["e"].startswith(kinds)]
+            p.click("#mute")
+            check("關卡裡可以打開聲音，正在說話的泡泡會標示", p.locator("#story .bubble.speaking").count() == 1)
+            p.wait_for_selector("#story:not(:has(.speaking))", timeout=20000)   # 等到念完
+            got = heard()
+            check("照順序念完角色的兩句話", [g[2:] for g in got] == files(L[0], "talk") and not p.locator(".speaking").count(), str(got))
+            pick_right(p, L[0]); p.wait_for_selector("#thanks .speaking", timeout=10000)
+            p.screenshot(path=str(DOCS / "game-voice.png"))
+            got = heard()[2:]
+            check("答對：駭客反應＋角色道謝", [g[2:] for g in got] == [DATA["voice"][2]["f"]] + files(L[0], "thanks"), str(got))
+            saved = p.evaluate("JSON.parse(localStorage.getItem('hacker-game')).voices")
+            check("每個角色都抽到 A 或 B", set(saved) == {*DATA["cast"], "scammer", "hacker"} and set(saved.values()) <= {"A", "B"}, str(saved))
+            check("播的就是抽到的那個聲音", all(g[0] == saved[g.split("_")[1]] for g in heard()), str(heard()))
+            for flip in "AB":                    # 存檔裡的聲音要照用，不會重抽
+                p.evaluate("v => { const d = JSON.parse(localStorage.getItem('hacker-game')); for (const k in d.voices) d.voices[k] = v; localStorage.setItem('hacker-game', JSON.stringify(d)); }", flip)
+                p.goto("about:blank"); p.goto(URL); n = len(heard())
+                p.click("#prefSound"); p.click("#startButtons button >> nth=0"); p.wait_for_timeout(500)
+                check(f"繼續玩時沿用存檔的聲音（{flip}）", heard()[n:] and all(g.startswith(flip) for g in heard()[n:]), str(heard()[n:]))
+            wrong = next(i for i, o in enumerate(L[1]["options"]) if not o.get("ok"))
+            option(p, L[1], wrong).click()
+            check("選了答案，角色就不再說話", not p.locator(".speaking").count())
+            p.click("#nextAct"); p.click("#nextAct"); p.wait_for_timeout(300)
+            check("第三幕駭客會說話", "common_hacker" in heard()[-1])
+            i = next(i for i, l in enumerate(L) if l["id"] == "fake-call")
+            seed(p, {l["id"]: 0 for l in L[:i]}); n = len(heard())
+            p.click("#prefSound"); p.click("#startButtons button >> nth=0"); p.wait_for_timeout(1500)
+            check("限時關卡：說話時還沒開始倒數", not p.is_visible("#timer"))
+            p.wait_for_selector("#timer:not(.hidden)", timeout=25000)
+            check("說完（含假客服）才開始倒數", [g[2:] for g in heard()[n:]] == files(L[i], "talk", "caption"), str(heard()[n:]))
+            p.click("#keep"); p.click("#resume"); p.wait_for_timeout(300); p.click("#mute"); p.wait_for_timeout(100)
+            check("說到一半關掉聲音：馬上安靜並開始倒數", not p.locator(".speaking").count() and p.is_visible("#timer"))
+            script = json.loads(build_game.VOICE.read_text(encoding="utf-8"))["lines"]
+            urls = [f"voice/{v}/{x['file']}" for v in "AB" for x in script]
+            broken = p.evaluate("""async us => (await Promise.all(us.map(u => new Promise(r => { const a = new Audio(); a.preload = 'metadata';
+                a.onloadedmetadata = () => r(a.duration > 0.3 ? null : u); a.onerror = () => r(u); a.src = u; setTimeout(() => r(u), 20000); })))).filter(Boolean)""", urls)
+            check(f"{len(urls)} 個語音檔在瀏覽器裡都能載入", not broken, str(broken[:5]))
+            bad = json.loads(json.dumps(SRC)); bad["levels"][0]["thanks"] += "改字"
+            check("畫面改字、語音沒改，建置會擋下", len(build_game.validate_voice(bad)) == 1)
         store = p.evaluate("[Object.keys(localStorage), Object.keys(JSON.parse(localStorage.getItem('hacker-game') || '{}')), sessionStorage.length, document.cookie.length]")
-        check("只存遊戲進度，沒有其他資料和 cookie", store[0] in ([], ["hacker-game"]) and set(store[1]) <= {"misses", "now", "tried"} and store[2:] == [0, 0], str(store))
+        check("只存遊戲進度，沒有其他資料和 cookie", store[0] in ([], ["hacker-game"]) and set(store[1]) <= {"misses", "now", "tried", "voices"} and store[2:] == [0, 0], str(store))
         check("只連自己的網站，進度沒有送出去", all(u.startswith((URL, "blob:", "about:")) and "#p=" not in u.replace(URL + "#p=", "") for u in reqs), str(reqs))
         check("沒有錯誤、沒有 CSP 違規", not errs and not p.evaluate("__csp.length"), str(errs))
 

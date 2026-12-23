@@ -22,7 +22,7 @@
 
 # 防駭互動遊戲（關卡資料是頁面裡的 JSON，由 tools/build_game.py 從 game/levels.json 嵌入）
 /hacker-game/*
-  Content-Security-Policy: default-src 'none'; script-src 'sha256-nA+P/uFR2/DEnNuFQWFEmeBCavy+JGwOdZoUeBZ/BP0='; style-src 'sha256-axP2ecMcoCRetH+vfi9bxKDvseXpDeSC5ZvyS0qneDU='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-I9VMHv9urT321RNVgpDzh9qIkmJhP87wpU/geMp3QNE='; style-src 'sha256-2/o+ACb544smU4YC8UCG5TH2LuOOraZVJHFKc4afiBo='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
 
 # 報告（IG 贈品，只給拿到連結的人；不列在首頁、sitemap，也不讓搜尋引擎收錄）
 # 報告是建置工具產生的單一 HTML：沒有 JavaScript，字型內嵌成 data:。
