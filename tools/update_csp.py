@@ -22,6 +22,7 @@ README = ROOT / "README.md"
 PAGES = [
     ("index.html", "/"),
     ("watermark/index.html", "/watermark/*"),
+    ("hacker-game/index.html", "/hacker-game/*"),
 ]
 # README 公開這個檔案的 SHA-256，讓人核對線上檔案
 README_FILE = "watermark/index.html"
@@ -32,11 +33,11 @@ def digest(body: str) -> str:
     return "sha256-" + base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode()
 
 
-LD_RE = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
+LD_RE = re.compile(r'<script type="application/(?:ld\+json|json" id="levels)">(.*?)</script>', re.S)
 
 
 def hashes(name: str, html: str):
-    # 結構化資料（JSON-LD）是資料不是程式，瀏覽器不會執行，CSP 不用列 hash；
+    # 結構化資料（JSON-LD）和遊戲關卡（JSON）是資料不是程式，瀏覽器不會執行，CSP 不用列 hash；
     # 但要確定它是合法 JSON，裡面也不能藏 </script>
     for block in LD_RE.findall(html):
         json.loads(block)

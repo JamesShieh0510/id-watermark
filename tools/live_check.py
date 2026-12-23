@@ -23,6 +23,7 @@ PUBLIC = ROOT / "public"
 SITE = "https://tools.alphacurve.io"
 REPO = "https://github.com/JamesShieh0510/id-watermark"
 PAGES = [("/", "index.html", "/"), ("/watermark/", "watermark/index.html", "/watermark/*"),
+         ("/hacker-game/", "hacker-game/index.html", "/hacker-game/*"),
          ("/reports/anthropic-agents/", "reports/anthropic-agents/index.html", "/reports/*")]
 HEADERS = ["content-security-policy", "strict-transport-security", "x-content-type-options", "x-frame-options",
            "referrer-policy", "cross-origin-opener-policy", "cross-origin-resource-policy", "permissions-policy",

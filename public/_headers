@@ -20,6 +20,10 @@
 /watermark/*
   Content-Security-Policy: default-src 'none'; script-src 'sha256-C+QLFYSuVsq+SthWzZd9bUjW3peYLccn2u0m6moKFAA='; style-src 'sha256-7Lle9/6egt7fwrkU7iZUEGII4bp9MFvFRJaSs+Q4EyY='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
 
+# 防駭互動遊戲（關卡資料是頁面裡的 JSON，由 tools/build_game.py 從 game/levels.json 嵌入）
+/hacker-game/*
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-nA+P/uFR2/DEnNuFQWFEmeBCavy+JGwOdZoUeBZ/BP0='; style-src 'sha256-axP2ecMcoCRetH+vfi9bxKDvseXpDeSC5ZvyS0qneDU='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'
+
 # 報告（IG 贈品，只給拿到連結的人；不列在首頁、sitemap，也不讓搜尋引擎收錄）
 # 報告是建置工具產生的單一 HTML：沒有 JavaScript，字型內嵌成 data:。
 # 它有很多 style="..." 屬性，hash 清單會超過 Cloudflare _headers 的長度上限，所以 style 用 'unsafe-inline'；

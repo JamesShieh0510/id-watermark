@@ -126,16 +126,23 @@ public/            ← 要部署的只有這個資料夾（線上是 tools.alpha
   watermark/       ← 證件照浮水印（tools.alphacurve.io/watermark/）
     index.html     ← 整個工具（HTML + CSS + JS + QR 編解碼都在這一個檔，約 105 KB）
     manifest.webmanifest, icons/  ← 安裝成 App 用（離線單檔不需要）
+  hacker-game/     ← 防駭互動遊戲（tools.alphacurve.io/hacker-game/）
+    index.html     ← 整個遊戲；關卡資料由 tools/build_game.py 嵌入，不要直接改 <script id="levels">
+    og.png, icon-192.png  ← 由 tools/make_game_images.py 從遊戲場景產生
   reports/         ← IG 贈品報告（不列在首頁／sitemap，noindex；只給拿到連結的人）
     anthropic-agents/  ← 「AI 代理也會開會開不完？」index.html＋report.pdf
                           原始檔在 ~/video-work/reports/anthropic-agents/（src.html → build.py），這裡只放輸出，不要直接改
+game/
+  levels.json      ← 遊戲關卡、章節、勳章分級（改這個檔）
 tools/
+  build_game.py    ← 檢查 levels.json、嵌進遊戲頁面、更新 CSP hash
   update_csp.py    ← 改了頁面的程式或樣式後，重新計算每個頁面的 CSP hash
   serve.py         ← 本機預覽（會套用 _headers，跟線上一致）
   make_icons.py    ← 產生 App 圖示
 tests/
   make_fake_id.py  ← 產生假身分證（王小明／A1XXXXXXXX／範例，含假 GPS）
-  e2e.py           ← Playwright 端到端測試
+  e2e.py           ← Playwright 端到端測試（浮水印、首頁）
+  game.py          ← Playwright 遊戲測試（每一關的每個選項都走過）
 docs/              ← 截圖與輸出範例
 ```
 
@@ -145,6 +152,7 @@ docs/              ← 截圖與輸出範例
 
 - 每個工具在 `_headers` 有自己的 CSP 規則（`/watermark/*`），首頁用 `/`。**CSP 不要寫在 `/*`**：Cloudflare 會把符合的多條規則合併，CSP 就會變成兩條都要遵守。
 - 證件照浮水印不使用瀏覽器儲存空間（測試會檢查），所以不會留下東西給同網域的其他頁面讀。
+- 唯一的例外是防駭遊戲：它用 `localStorage` 存闖關進度，裡面沒有個資，被同網域的頁面讀到也沒關係。
 - 之後加的工具如果要連網路、用第三方程式庫或存資料，就不要放在這個網域，改開獨立子網域。
 
 沒有框架、沒有 npm、沒有打包步驟。唯一的「步驟」是改程式後跑 `python3 tools/update_csp.py`，因為 CSP 用 hash 鎖住內嵌程式（這樣單一 HTML 檔下載後離線開也能用，又不用開 `'unsafe-inline'`）。
@@ -163,6 +171,21 @@ python3 tools/update_csp.py --check  # 檢查 hash 是否最新
 測試內容（140 項）：手機 390×844 開頁 → 立刻切離線 → 上傳假證件 → 沒填用途會被擋 → 填用途 → 滑鼠和觸控各畫一個遮罩 → 下載照片＋發送紀錄 → 檢查輸出無 EXIF／GPS、遮罩區全黑、浮水印鋪滿四個象限、追蹤碼出現在浮水印和紀錄檔、紀錄檔的 SHA-256 等於照片 → 開簽章再跑一次 → zbar 讀得出 QR → JPEG 品質 70＋縮 60% 後驗證通過、竄改用途後驗證失敗、載入金鑰檔比對指紋 → 瀏覽器儲存空間是空的 → 確認全程零網路請求 → 架一個假的「收資料伺服器」，在頁面裡試 `fetch`、`sendBeacon`、外連圖片，確認它收到 0 個請求 → PWA：manifest、圖示尺寸、Chrome 可安裝性、分享只送網址、複製網址備援、iOS 說明 → 模擬不支援 Ed25519 的瀏覽器（改用 P-256）→ 把單一 HTML 複製到別的資料夾，`file://` 離線再跑一次（含簽章與驗證）。
 
 `zbarimg`（`brew install zbar`）沒裝的話會跳過那一項。
+
+## 防駭互動遊戲
+
+關卡全部在 `game/levels.json`，改完跑 `python3 tools/build_game.py`，再跑 `~/video-work/.venv/bin/python tests/game.py`。
+
+- **順序**：`rank` 1–10 是「十大攻擊手法」，照數字排；`rank: null` 的接在後面，依 `chapter`（`more`、`vibe`）排。整個遊戲連續闖關，章節只是畫面上的標籤。只換排名就只改 `rank`。
+- **每關**：角色（`who`）、時間地點（`when`）、對話（`talk`）、舞台（`stage`）、畫面元件（`blocks`）、答對後角色的回應（`thanks`）、原理和防法。`fact` 是附來源的小知識（選填）；`sources` 是查證紀錄，留在 repo，不會放進頁面。
+- **互動（`mode`）**：`choice` 二選一或三選一（加 `seconds`、`timeout` 就是限時）、`spot` 在畫面上點出可疑處、`order` 照順序點。
+- **失敗結果（`outcome.type`）**：steal 睡夢中被轉錢、takeover 帳號被接管、remote 手機被遙控、leak 檔案被搬走、robot AI 幫忙搬、bill 帳單暴增、nosignal 門號被搶、public 資料被公開。
+- **計分**：第一次就答對 100 分，錯一次 40 分，錯兩次 10 分。連續第一次就答對，從第二關起每關多 20 分。
+- **勳章**：只看基本分占已過關卡滿分的比例，不含連擊，所以中途也能算。90% 以上資安專家、70% 以上駭客剋星、40% 以上防駭客小幫手、其他資安新芽。
+- **來源不足的關卡**（mfa-bomb、sim-swap、fake-package 等）：不放數據，`sources` 標「一般原理，無近期統計」。
+- **內容限制**：建置時會擋下疑似網址、網域、IP、指令和執行檔名稱。畫面一律標「示意」。
+- 不收集輸入、不連網。
+- **存檔**：進度自動存在 `localStorage` 的 `hacker-game`（只有關卡 id、錯幾次、這關選過的選項）。「複製連結，換裝置繼續玩」把進度放在網址的 `#p=` 後面，瀏覽器不會把它送到伺服器；「分享給朋友」用的是不帶進度的網址。
 
 ## 部署（Cloudflare Pages，免費）
 
