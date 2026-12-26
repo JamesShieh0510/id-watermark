@@ -1,0 +1,94 @@
+{
+  "checked_at": "2026-12-26T16:30:42Z",
+  "site": "https://tools.alphacurve.io",
+  "source_commit": "6a417939edc207cfd1b3489694a7b93f47dccb87",
+  "run_url": "https://github.com/JamesShieh0510/id-watermark/actions/runs/51975644682",
+  "pages": [
+    {
+      "url": "https://tools.alphacurve.io/",
+      "source_file": "public/index.html",
+      "problems": [],
+      "source_sha256": "8ced1988fd89ae33150210b25f28b2e236af61eb28943b01f58e9bd90c331fd0",
+      "status": 200,
+      "live_sha256": "8ced1988fd89ae33150210b25f28b2e236af61eb28943b01f58e9bd90c331fd0",
+      "same_as_source": true,
+      "headers": {
+        "content-security-policy": "default-src 'none'; style-src 'sha256-hTUeB9BBBksTM5lpROcePxQQEBCI16bEjc/9Kane46s='; img-src 'self' data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+        "strict-transport-security": "max-age=31536000",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), interest-cohort=(), browsing-topics=()",
+        "cache-control": "no-cache, no-transform"
+      },
+      "ok": true
+    },
+    {
+      "url": "https://tools.alphacurve.io/watermark/",
+      "source_file": "public/watermark/index.html",
+      "problems": [],
+      "source_sha256": "2047a65ebbe629531311ebdd1ac0103906af9a2e1a11781f8ac035083451b471",
+      "status": 200,
+      "live_sha256": "2047a65ebbe629531311ebdd1ac0103906af9a2e1a11781f8ac035083451b471",
+      "same_as_source": true,
+      "headers": {
+        "content-security-policy": "default-src 'none'; script-src 'sha256-C+QLFYSuVsq+SthWzZd9bUjW3peYLccn2u0m6moKFAA='; style-src 'sha256-7Lle9/6egt7fwrkU7iZUEGII4bp9MFvFRJaSs+Q4EyY='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'",
+        "strict-transport-security": "max-age=31536000",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), interest-cohort=(), browsing-topics=()",
+        "cache-control": "no-cache, no-transform"
+      },
+      "ok": true
+    },
+    {
+      "url": "https://tools.alphacurve.io/hacker-game/",
+      "source_file": "public/hacker-game/index.html",
+      "problems": [],
+      "source_sha256": "94ac3bbb2ffdaa386c637a26c76a83370151ff687d7e5208acda5fcf2ef518d4",
+      "status": 200,
+      "live_sha256": "94ac3bbb2ffdaa386c637a26c76a83370151ff687d7e5208acda5fcf2ef518d4",
+      "same_as_source": true,
+      "headers": {
+        "content-security-policy": "default-src 'none'; script-src 'sha256-I9VMHv9urT321RNVgpDzh9qIkmJhP87wpU/geMp3QNE='; style-src 'sha256-2/o+ACb544smU4YC8UCG5TH2LuOOraZVJHFKc4afiBo='; img-src 'self' blob: data:; connect-src 'none'; font-src 'none'; media-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'; trusted-types 'none'",
+        "strict-transport-security": "max-age=31536000",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), interest-cohort=(), browsing-topics=()",
+        "cache-control": "no-cache, no-transform"
+      },
+      "ok": true
+    },
+    {
+      "url": "https://tools.alphacurve.io/reports/anthropic-agents/",
+      "source_file": "public/reports/anthropic-agents/index.html",
+      "problems": [],
+      "source_sha256": "1d0e3bf402c33daf412fd37f7ec3c34600d2d5a13b9acbfc79dad5b82368700d",
+      "status": 200,
+      "live_sha256": "1d0e3bf402c33daf412fd37f7ec3c34600d2d5a13b9acbfc79dad5b82368700d",
+      "same_as_source": true,
+      "headers": {
+        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'",
+        "strict-transport-security": "max-age=31536000",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "no-referrer",
+        "cross-origin-opener-policy": "same-origin",
+        "cross-origin-resource-policy": "same-origin",
+        "permissions-policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), interest-cohort=(), browsing-topics=()",
+        "cache-control": "no-cache, no-transform",
+        "x-robots-tag": "noindex, nofollow"
+      },
+      "ok": true
+    }
+  ],
+  "ok": true
+}
